@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "自动上传证件插件",
+  "version": "1.0.0",
+  "description": "在指定页面自动弹出并上传D盘图片的Chrome插件",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://s.nia.gov.cn/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://s.nia.gov.cn/ArrivalCardFillingPC/entry-registation-form"],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "自动上传证件"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["assets/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
