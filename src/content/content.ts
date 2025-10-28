@@ -1,151 +1,1403 @@
 // 内容脚本 - 在目标页面运行
 console.log('自动上传证件插件已加载')
 
+// 步骤变化检测变量
+let lastDetectedStep = 0
+let isPopupOpen = false
+let floatingPanel: HTMLElement | null = null
+let isFloatingPanelCollapsed = false
+
+// 调试变量：追踪函数调用
+let showFloatingPanelCallCount = 0
+let hideFloatingPanelCallCount = 0
+let forceShowFloatingPanelCallCount = 0
+
+// 检测页面上的el-steps组件
+function detectElSteps() {
+  console.log('🔍 开始检测页面上的el-steps组件...')
+  
+  const stepsInfo = {
+    found: false,
+    currentStep: 0,
+    totalSteps: 0,
+    stepTitles: [] as string[],
+    currentStepTitle: '',
+    isActive: false,
+    isFinished: false
+  }
+  
+  try {
+    // 查找el-steps组件
+    const stepsContainer = document.querySelector('.el-steps')
+    if (!stepsContainer) {
+      console.log('❌ 未找到el-steps容器')
+      return stepsInfo
+    }
+    
+    console.log('✅ 找到el-steps容器:', stepsContainer)
+    
+    // 查找所有步骤项
+    const stepItems = stepsContainer.querySelectorAll('.el-step')
+    console.log('📊 找到步骤项数量:', stepItems.length)
+    
+    if (stepItems.length === 0) {
+      console.log('❌ 未找到步骤项')
+      return stepsInfo
+    }
+    
+    stepsInfo.found = true
+    stepsInfo.totalSteps = stepItems.length
+    
+    // 分析每个步骤的状态
+    stepItems.forEach((stepItem, index) => {
+      console.log(`🔍 分析步骤 ${index + 1}:`, stepItem)
+      
+      // 获取步骤标题
+      const titleElement = stepItem.querySelector('.el-step__title, .el-step__description')
+      const stepTitle = titleElement ? titleElement.textContent?.trim() || `步骤 ${index + 1}` : `步骤 ${index + 1}`
+      stepsInfo.stepTitles.push(stepTitle)
+      
+      // 检查步骤状态 - 需要检查 .el-step__head 元素
+      const stepHead = stepItem.querySelector('.el-step__head')
+      const isActive = stepItem.classList.contains('is-active') || (stepHead && stepHead.classList.contains('is-active'))
+      const isProcess = stepItem.classList.contains('is-process') || (stepHead && stepHead.classList.contains('is-process'))
+      const isFinish = stepItem.classList.contains('is-finish') || (stepHead && stepHead.classList.contains('is-finish'))
+      const isSuccess = stepItem.classList.contains('is-success') || (stepHead && stepHead.classList.contains('is-success'))
+      
+      console.log(`步骤 ${index + 1} 状态:`, {
+        isActive,
+        isProcess,
+        isFinish,
+        isSuccess,
+        title: stepTitle,
+        stepHeadClasses: stepHead ? stepHead.className : 'no head element'
+      })
+      
+      // 确定当前步骤
+      if (isActive || isProcess) {
+        stepsInfo.currentStep = index + 1
+        stepsInfo.currentStepTitle = stepTitle
+        stepsInfo.isActive = true
+        console.log(`✅ 当前步骤: ${index + 1} - ${stepTitle}`)
+      }
+      
+      // 检查是否完成
+      if (isFinish || isSuccess) {
+        console.log(`✅ 步骤 ${index + 1} 已完成`)
+      }
+    })
+    
+    // 检查是否所有步骤都完成
+    const allStepsFinished = Array.from(stepItems).every(step => {
+      const stepHead = step.querySelector('.el-step__head')
+      return step.classList.contains('is-finish') || step.classList.contains('is-success') ||
+             (stepHead && (stepHead.classList.contains('is-finish') || stepHead.classList.contains('is-success')))
+    })
+    stepsInfo.isFinished = allStepsFinished
+    
+    console.log('📋 步骤检测结果:', stepsInfo)
+    
+    // 检测步骤变化
+    console.log('🔄 检查步骤变化:', {
+      found: stepsInfo.found,
+      currentStep: stepsInfo.currentStep,
+      lastDetectedStep: lastDetectedStep,
+      hasChanged: stepsInfo.found && stepsInfo.currentStep !== lastDetectedStep,
+      showFloatingPanelCallCount: showFloatingPanelCallCount
+    })
+    
+    if (stepsInfo.found && stepsInfo.currentStep !== lastDetectedStep) {
+      console.log(`🔄 检测到步骤变化: ${lastDetectedStep} -> ${stepsInfo.currentStep}`)
+      lastDetectedStep = stepsInfo.currentStep
+      
+      // 自动显示浮动面板
+      console.log('🚀 步骤变化，自动显示浮动面板...')
+      console.log('🚀 调用showFloatingPanel前的状态:', {
+        floatingPanel: !!floatingPanel,
+        callCount: showFloatingPanelCallCount
+      })
+      showFloatingPanel(stepsInfo)
+    } else {
+      console.log('ℹ️ 没有步骤变化，跳过自动显示')
+      console.log('ℹ️ 跳过原因:', {
+        notFound: !stepsInfo.found,
+        noChange: stepsInfo.currentStep === lastDetectedStep
+      })
+    }
+    
+  } catch (error) {
+    console.error('❌ 检测el-steps失败:', error)
+  }
+  
+  return stepsInfo
+}
+
+// 显示浮动面板
+function showFloatingPanel(stepsInfo: any) {
+  showFloatingPanelCallCount++
+  console.log(`🎯 显示浮动面板 - 开始 (第${showFloatingPanelCallCount}次调用)`)
+  console.log('📊 调用堆栈:', new Error().stack)
+  console.log('📊 当前浮窗状态:', {
+    floatingPanel: !!floatingPanel,
+    isCollapsed: isFloatingPanelCollapsed,
+    stepsInfo: stepsInfo,
+    callCount: showFloatingPanelCallCount
+  })
+  
+  try {
+    console.log('🎯 显示浮动面板...')
+    
+    // 如果面板已存在，先移除
+    if (floatingPanel) {
+      console.log('🗑️ 移除现有浮窗')
+      console.log('🗑️ 现有浮窗详情:', {
+        id: floatingPanel.id,
+        parentNode: floatingPanel.parentNode?.tagName,
+        isConnected: floatingPanel.isConnected,
+        offsetParent: floatingPanel.offsetParent?.tagName
+      })
+      floatingPanel.remove()
+      floatingPanel = null
+      console.log('✅ 现有浮窗已移除')
+    } else {
+      console.log('ℹ️ 没有现有浮窗需要移除')
+    }
+    
+    // 创建浮动面板
+    console.log('🏗️ 开始创建浮动面板元素')
+    floatingPanel = document.createElement('div')
+    floatingPanel.id = 'chrome-extension-floating-panel'
+    console.log('✅ 浮动面板元素已创建，ID:', floatingPanel.id)
+    
+    floatingPanel.style.cssText = `
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 500px;
+      max-height: 800px;
+      background: white;
+      border: 2px solid #409eff;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+      z-index: 10000;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      overflow: hidden;
+      animation: slideIn 0.3s ease-out;
+      transition: all 0.3s ease;
+    `
+    console.log('✅ 浮动面板样式已设置')
+    
+    // 添加动画样式
+    console.log('🎨 添加动画样式')
+    const style = document.createElement('style')
+    style.textContent = `
+      @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+      @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+      }
+    `
+    document.head.appendChild(style)
+    console.log('✅ 动画样式已添加')
+    
+    // 创建面板内容
+    console.log('📝 创建面板内容')
+    floatingPanel.innerHTML = createFloatingPanelContent(stepsInfo)
+    console.log('✅ 面板内容已创建，内容长度:', floatingPanel.innerHTML.length)
+    
+    // 添加到页面
+    console.log('📌 将面板添加到页面')
+    console.log('📌 添加前DOM状态:', {
+      bodyExists: !!document.body,
+      bodyChildren: document.body.children.length,
+      panelExists: !!floatingPanel,
+      panelId: floatingPanel.id
+    })
+    document.body.appendChild(floatingPanel)
+    console.log('✅ 面板已添加到页面，父节点:', floatingPanel.parentNode?.tagName)
+    console.log('📌 添加后DOM状态:', {
+      bodyChildren: document.body.children.length,
+      panelParent: floatingPanel.parentNode?.tagName,
+      panelIsConnected: floatingPanel.isConnected,
+      panelOffsetParent: floatingPanel.offsetParent?.tagName
+    })
+    
+    // 添加事件监听器
+    console.log('🎧 添加事件监听器')
+    addFloatingPanelEventListeners()
+    console.log('✅ 事件监听器已添加')
+    
+    // 发送消息给background script记录步骤变化
+    chrome.runtime.sendMessage({ 
+      action: 'stepChanged', 
+      step: lastDetectedStep 
+    }, (response) => {
+      if (chrome.runtime.lastError) {
+        console.error('❌ 发送步骤变化消息失败:', chrome.runtime.lastError)
+      } else {
+        console.log('✅ 步骤变化消息发送成功')
+      }
+    })
+    
+    // 暂时禁用自动隐藏，让用户手动控制
+    console.log('⏰ 跳过自动隐藏定时器设置，让用户手动控制浮窗')
+    // const autoHideTimerId = setTimeout(() => {
+    //   console.log('⏰ 30秒定时器触发，开始隐藏浮窗')
+    //   console.log('⏰ 定时器触发时的浮窗状态:', {
+    //     floatingPanel: !!floatingPanel,
+    //     isCollapsed: isFloatingPanelCollapsed,
+    //     parentNode: floatingPanel?.parentNode?.tagName
+    //   })
+    //   hideFloatingPanel()
+    // }, 30000)
+    // console.log('⏰ 定时器ID:', autoHideTimerId)
+    
+    console.log('🎉 浮动面板显示完成！')
+    console.log('📊 最终浮窗状态:', {
+      floatingPanel: !!floatingPanel,
+      isCollapsed: isFloatingPanelCollapsed,
+      parentNode: floatingPanel?.parentNode?.tagName,
+      isVisible: floatingPanel?.offsetParent !== null
+    })
+    
+  } catch (error) {
+    console.error('❌ 显示浮动面板异常:', error)
+    console.error('❌ 错误堆栈:', error.stack)
+  }
+}
+
+// 创建浮动面板内容
+function createFloatingPanelContent(stepsInfo: any) {
+  const isStep1 = stepsInfo.currentStep === 1
+  const collapsedClass = isFloatingPanelCollapsed ? 'collapsed' : ''
+  
+  return `
+    <div class="floating-panel ${collapsedClass}">
+      <!-- 头部 -->
+      <div class="panel-header">
+        <div class="header-left">
+          <span class="panel-title">自动上传证件插件</span>
+          <span class="live-indicator">🔴 实时监控</span>
+        </div>
+        <div class="header-right">
+          <button id="collapse-toggle" class="collapse-btn" title="${isFloatingPanelCollapsed ? '展开' : '收起'}">
+            ${isFloatingPanelCollapsed ? '▼' : '▲'}
+          </button>
+          <button id="close-panel" class="close-btn">×</button>
+        </div>
+      </div>
+      
+      <!-- 可收起的内容区域 -->
+      <div class="panel-content" style="display: ${isFloatingPanelCollapsed ? 'none' : 'block'};">
+        <!-- 步骤信息 -->
+        <div class="steps-section">
+          <div class="current-step-info">
+            <span class="step-badge ${stepsInfo.isFinished ? 'finished' : stepsInfo.isActive ? 'active' : 'inactive'}">
+              ${stepsInfo.isFinished ? '已完成' : `第 ${stepsInfo.currentStep} 步`}
+            </span>
+            <span class="step-title">${stepsInfo.currentStepTitle || '未知步骤'}</span>
+          </div>
+          
+          <div class="progress-container">
+            <div class="progress-header">
+              <span class="progress-label">进度</span>
+              <span class="progress-text">${stepsInfo.currentStep} / ${stepsInfo.totalSteps} 步骤</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: ${stepsInfo.totalSteps > 0 ? Math.round((stepsInfo.currentStep / stepsInfo.totalSteps) * 100) : 0}%; background: ${stepsInfo.isFinished ? '#67c23a' : '#409eff'};"></div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Base64功能区域 -->
+        ${isStep1 ? `
+          <div class="base64-section">
+            <div class="section-title">Base64图片上传</div>
+            <div class="base64-input-container">
+              <textarea 
+                id="base64-input" 
+                placeholder="请输入base64图片字符串 (data:image/...;base64,...)"
+                class="base64-textarea"
+                rows="4"
+              ></textarea>
+              <div id="base64-preview" class="base64-preview" style="display: none;">
+                <img id="base64-preview-img" class="base64-preview-img" />
+                <div class="base64-preview-info">
+                  <span class="preview-tag">Base64图片预览</span>
+                  <button id="add-base64-btn" class="add-base64-btn">添加到列表</button>
+                </div>
+              </div>
+            </div>
+            
+            <div class="selected-images-section">
+              <div class="section-title">已选择图片</div>
+              <div id="selected-images-list" class="images-list">
+                <div class="no-images">
+                  <div class="no-images-icon">📷</div>
+                  <div class="no-images-text">未选择图片</div>
+                  <div class="no-images-hint">输入Base64字符串并添加到列表</div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="action-buttons">
+              <button id="upload-images-btn" class="upload-btn" disabled>
+                上传到页面 (0)
+              </button>
+              <button id="clear-images-btn" class="clear-btn">
+                清空
+              </button>
+            </div>
+          </div>
+        ` : `
+          <div class="step-info">
+            <div class="info-icon">⚠️</div>
+            <div class="info-content">
+              <div class="info-title">当前不在第1步</div>
+              <div class="info-desc">Base64图片上传功能仅在第1步可用</div>
+            </div>
+          </div>
+        `}
+        
+        <!-- 底部操作 -->
+        <div class="bottom-actions">
+          <button id="refresh-steps" class="refresh-btn">刷新步骤</button>
+          <button id="test-connection" class="test-btn">测试连接</button>
+        </div>
+      </div>
+    </div>
+    
+    <style>
+      .floating-panel {
+        padding: 0;
+        height: auto;
+        max-height: 800px;
+        overflow-y: auto;
+      }
+      
+      .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px;
+        border-bottom: 1px solid #e0e0e0;
+        background: #f8f9fa;
+        border-radius: 12px 12px 0 0;
+      }
+      
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      
+      .panel-title {
+        font-weight: bold;
+        font-size: 16px;
+        color: #333;
+      }
+      
+      .live-indicator {
+        background: #67c23a;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        animation: pulse 2s infinite;
+      }
+      
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      
+      .collapse-btn, .close-btn {
+        background: none;
+        border: none;
+        font-size: 16px;
+        cursor: pointer;
+        color: #666;
+        padding: 4px;
+        border-radius: 4px;
+        transition: background-color 0.2s;
+      }
+      
+      .collapse-btn:hover, .close-btn:hover {
+        background: #f0f0f0;
+      }
+      
+      .panel-content {
+        padding: 16px;
+      }
+      
+      .steps-section {
+        margin-bottom: 20px;
+      }
+      
+      .current-step-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      
+      .step-badge {
+        color: white;
+        padding: 6px 12px;
+        border-radius: 16px;
+        font-weight: bold;
+        font-size: 14px;
+      }
+      
+      .step-badge.active {
+        background: #409eff;
+      }
+      
+      .step-badge.finished {
+        background: #67c23a;
+      }
+      
+      .step-badge.inactive {
+        background: #909399;
+      }
+      
+      .step-title {
+        font-weight: 500;
+        color: #333;
+        font-size: 14px;
+      }
+      
+      .progress-container {
+        background: #f5f7fa;
+        padding: 12px;
+        border-radius: 8px;
+      }
+      
+      .progress-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      
+      .progress-label, .progress-text {
+        font-size: 12px;
+        color: #666;
+      }
+      
+      .progress-bar {
+        background: #e0e0e0;
+        height: 6px;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      
+      .progress-fill {
+        height: 100%;
+        transition: width 0.3s ease;
+      }
+      
+      .base64-section {
+        margin-bottom: 20px;
+      }
+      
+      .section-title {
+        font-weight: 500;
+        margin-bottom: 12px;
+        color: #333;
+        font-size: 14px;
+      }
+      
+      .base64-input-container {
+        margin-bottom: 16px;
+      }
+      
+      .base64-textarea {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #dcdfe6;
+        border-radius: 6px;
+        font-size: 14px;
+        resize: vertical;
+        min-height: 80px;
+        font-family: monospace;
+      }
+      
+      .base64-textarea:focus {
+        outline: none;
+        border-color: #409eff;
+        box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+      }
+      
+      .base64-preview {
+        margin-top: 12px;
+        padding: 12px;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        background: #f9f9f9;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      
+      .base64-preview-img {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1px solid #ddd;
+      }
+      
+      .base64-preview-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      
+      .preview-tag {
+        background: #67c23a;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        display: inline-block;
+        width: fit-content;
+      }
+      
+      .add-base64-btn {
+        background: #409eff;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        width: fit-content;
+      }
+      
+      .add-base64-btn:hover {
+        background: #337ecc;
+      }
+      
+      .selected-images-section {
+        margin-bottom: 16px;
+      }
+      
+      .images-list {
+        max-height: 200px;
+        overflow-y: auto;
+        border: 1px solid #dcdfe6;
+        border-radius: 8px;
+        padding: 12px;
+        background: #fafafa;
+      }
+      
+      .no-images {
+        text-align: center;
+        color: #909399;
+        padding: 20px;
+      }
+      
+      .no-images-icon {
+        font-size: 32px;
+        opacity: 0.5;
+        margin-bottom: 8px;
+      }
+      
+      .no-images-text {
+        font-size: 14px;
+        font-weight: 500;
+        margin-bottom: 4px;
+      }
+      
+      .no-images-hint {
+        font-size: 12px;
+        color: #666;
+      }
+      
+      .action-buttons {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      
+      .upload-btn, .clear-btn {
+        flex: 1;
+        padding: 10px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.2s;
+      }
+      
+      .upload-btn {
+        background: #409eff;
+        color: white;
+        border: none;
+      }
+      
+      .upload-btn:hover:not(:disabled) {
+        background: #337ecc;
+      }
+      
+      .upload-btn:disabled {
+        background: #c0c4cc;
+        cursor: not-allowed;
+      }
+      
+      .clear-btn {
+        background: #f5f7fa;
+        color: #333;
+        border: 1px solid #d0d0d0;
+      }
+      
+      .clear-btn:hover {
+        background: #e6e8eb;
+      }
+      
+      .step-info {
+        background: #fff7e6;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid #ffd591;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      
+      .info-icon {
+        font-size: 20px;
+      }
+      
+      .info-content {
+        flex: 1;
+      }
+      
+      .info-title {
+        font-size: 14px;
+        color: #d46b08;
+        font-weight: 500;
+        margin-bottom: 4px;
+      }
+      
+      .info-desc {
+        font-size: 12px;
+        color: #666;
+      }
+      
+      .bottom-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid #e0e0e0;
+      }
+      
+      .refresh-btn, .test-btn {
+        flex: 1;
+        background: #f5f7fa;
+        color: #333;
+        border: 1px solid #d0d0d0;
+        padding: 8px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 12px;
+        transition: background-color 0.2s;
+      }
+      
+      .refresh-btn:hover, .test-btn:hover {
+        background: #e6e8eb;
+      }
+      
+      .test-btn {
+        background: #409eff;
+        color: white;
+        border-color: #409eff;
+      }
+      
+      .test-btn:hover {
+        background: #337ecc;
+      }
+      
+      @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.5; }
+        100% { opacity: 1; }
+      }
+    </style>
+  `
+}
+
+// 隐藏浮动面板
+function hideFloatingPanel() {
+  hideFloatingPanelCallCount++
+  console.log(`🚫 隐藏浮动面板 - 开始 (第${hideFloatingPanelCallCount}次调用)`)
+  console.log('📊 隐藏前浮窗状态:', {
+    floatingPanel: !!floatingPanel,
+    isCollapsed: isFloatingPanelCollapsed,
+    parentNode: floatingPanel?.parentNode?.tagName,
+    isVisible: floatingPanel?.offsetParent !== null,
+    callCount: hideFloatingPanelCallCount
+  })
+  
+  if (floatingPanel) {
+    console.log('🎬 开始隐藏动画')
+    floatingPanel.style.animation = 'slideOut 0.3s ease-out'
+    console.log('⏳ 等待300ms后完全移除')
+    
+    setTimeout(() => {
+      console.log('🗑️ 300ms后开始完全移除浮窗')
+      if (floatingPanel && floatingPanel.parentNode) {
+        console.log('✅ 浮窗父节点存在，开始移除')
+        floatingPanel.parentNode.removeChild(floatingPanel)
+        floatingPanel = null
+        console.log('✅ 浮窗已完全移除，可以重新打开')
+        console.log('📊 移除后浮窗状态:', {
+          floatingPanel: !!floatingPanel,
+          isCollapsed: isFloatingPanelCollapsed
+        })
+      } else {
+        console.log('⚠️ 浮窗或父节点不存在，无法移除')
+      }
+    }, 300)
+  } else {
+    console.log('ℹ️ 没有浮窗需要隐藏')
+  }
+}
+
+// 强制显示浮窗（用于点击插件图标时）
+function forceShowFloatingPanel() {
+  forceShowFloatingPanelCallCount++
+  console.log(`🎯 强制显示浮窗 - 开始 (第${forceShowFloatingPanelCallCount}次调用)`)
+  console.log('📊 强制显示前浮窗状态:', {
+    floatingPanel: !!floatingPanel,
+    isCollapsed: isFloatingPanelCollapsed,
+    parentNode: floatingPanel?.parentNode?.tagName,
+    callCount: forceShowFloatingPanelCallCount
+  })
+  
+  // 先完全移除现有浮窗
+  if (floatingPanel) {
+    console.log('🗑️ 强制显示：移除现有浮窗')
+    floatingPanel.remove()
+    floatingPanel = null
+    console.log('✅ 现有浮窗已移除')
+  } else {
+    console.log('ℹ️ 强制显示：没有现有浮窗需要移除')
+  }
+  
+  // 检测步骤信息
+  console.log('🔍 强制显示：开始检测步骤信息')
+  const stepsInfo = detectElSteps()
+  console.log('📊 步骤检测结果:', stepsInfo)
+  
+  if (stepsInfo.found) {
+    console.log('✅ 步骤检测成功，开始显示浮窗')
+    showFloatingPanel(stepsInfo)
+    console.log('✅ 浮窗强制显示成功')
+    showPageNotification('浮窗已打开', 'success')
+  } else {
+    console.log('❌ 未检测到步骤信息，无法显示浮窗')
+    showPageNotification('未检测到步骤信息，请确保在正确的页面', 'warning')
+  }
+  
+  console.log('🎯 强制显示浮窗 - 完成')
+}
+
+// 添加浮动面板事件监听器
+function addFloatingPanelEventListeners() {
+  if (!floatingPanel) return
+  
+  // 关闭按钮
+  const closeBtn = floatingPanel.querySelector('#close-panel')
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      hideFloatingPanel()
+    })
+  }
+  
+  // 收起/展开按钮
+  const collapseBtn = floatingPanel.querySelector('#collapse-toggle')
+  if (collapseBtn) {
+    collapseBtn.addEventListener('click', () => {
+      toggleFloatingPanel()
+    })
+  }
+  
+  // 刷新步骤按钮
+  const refreshBtn = floatingPanel.querySelector('#refresh-steps')
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => {
+      console.log('🔄 刷新步骤...')
+      const stepsInfo = detectElSteps()
+      if (stepsInfo.found) {
+        floatingPanel!.innerHTML = createFloatingPanelContent(stepsInfo)
+        addFloatingPanelEventListeners()
+        showNotification('步骤已刷新', 'success')
+      }
+    })
+  }
+  
+  // 测试连接按钮
+  const testBtn = floatingPanel.querySelector('#test-connection')
+  if (testBtn) {
+    testBtn.addEventListener('click', () => {
+      console.log('🔍 测试连接...')
+      showNotification('连接测试功能', 'info')
+    })
+  }
+  
+  // Base64输入处理
+  const base64Input = floatingPanel.querySelector('#base64-input')
+  if (base64Input) {
+    base64Input.addEventListener('input', (e) => {
+      handleBase64Input(e.target.value)
+    })
+  }
+  
+  // 添加Base64图片按钮
+  const addBase64Btn = floatingPanel.querySelector('#add-base64-btn')
+  if (addBase64Btn) {
+    addBase64Btn.addEventListener('click', () => {
+      addBase64Image()
+    })
+  }
+  
+  // 上传图片按钮
+  const uploadBtn = floatingPanel.querySelector('#upload-images-btn')
+  if (uploadBtn) {
+    uploadBtn.addEventListener('click', () => {
+      uploadImages()
+    })
+  }
+  
+  // 清空图片按钮
+  const clearBtn = floatingPanel.querySelector('#clear-images-btn')
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      clearImages()
+    })
+  }
+}
+
+// 切换浮动面板收起/展开状态
+function toggleFloatingPanel() {
+  isFloatingPanelCollapsed = !isFloatingPanelCollapsed
+  const stepsInfo = detectElSteps()
+  if (floatingPanel) {
+    floatingPanel.innerHTML = createFloatingPanelContent(stepsInfo)
+    addFloatingPanelEventListeners()
+  }
+}
+
+// 处理Base64输入
+function handleBase64Input(value: string) {
+  const preview = floatingPanel?.querySelector('#base64-preview') as HTMLElement
+  const previewImg = floatingPanel?.querySelector('#base64-preview-img') as HTMLImageElement
+  
+  if (!value.trim()) {
+    if (preview) preview.style.display = 'none'
+    return
+  }
+  
+  // 检查是否是有效的base64图片格式
+  const base64Regex = /^data:image\/(png|jpg|jpeg|gif|bmp|webp);base64,/
+  if (base64Regex.test(value)) {
+    if (preview && previewImg) {
+      previewImg.src = value
+      preview.style.display = 'flex'
+    }
+  } else {
+    if (preview) preview.style.display = 'none'
+  }
+}
+
+// 添加Base64图片
+function addBase64Image() {
+  const base64Input = floatingPanel?.querySelector('#base64-input') as HTMLTextAreaElement
+  const previewImg = floatingPanel?.querySelector('#base64-preview-img') as HTMLImageElement
+  
+  if (!base64Input || !previewImg || !previewImg.src) {
+    showNotification('请先输入有效的Base64图片字符串', 'warning')
+    return
+  }
+  
+  try {
+    const base64Data = base64Input.value
+    const matches = base64Data.match(/^data:image\/(\w+);base64,(.+)$/)
+    if (!matches) {
+      throw new Error('无效的Base64格式')
+    }
+    
+    const [, imageType, base64String] = matches
+    const fileName = `base64-image-${Date.now()}.${imageType}`
+    
+    // 将base64转换为Blob
+    const byteCharacters = atob(base64String)
+    const byteNumbers = new Array(byteCharacters.length)
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i)
+    }
+    const byteArray = new Uint8Array(byteNumbers)
+    const blob = new Blob([byteArray], { type: `image/${imageType}` })
+    const file = new File([blob], fileName, { type: `image/${imageType}` })
+    
+    // 添加到图片列表
+    addImageToList({
+      name: fileName,
+      preview: base64Data,
+      file: file,
+      isBase64: true,
+      base64Data: base64Data
+    })
+    
+    // 清空输入
+    base64Input.value = ''
+    const preview = floatingPanel?.querySelector('#base64-preview') as HTMLElement
+    if (preview) preview.style.display = 'none'
+    
+    showNotification(`已添加Base64图片: ${fileName}`, 'success')
+    
+  } catch (error: any) {
+    console.error('❌ 添加Base64图片失败:', error)
+    showNotification('添加Base64图片失败: ' + error.message, 'error')
+  }
+}
+
+// 图片列表数据
+let selectedImages: any[] = []
+
+// 添加图片到列表
+function addImageToList(imageData: any) {
+  selectedImages.push(imageData)
+  updateImagesList()
+  updateUploadButton()
+}
+
+// 更新图片列表显示
+function updateImagesList() {
+  const imagesList = floatingPanel?.querySelector('#selected-images-list')
+  if (!imagesList) return
+  
+  if (selectedImages.length === 0) {
+    imagesList.innerHTML = `
+      <div class="no-images">
+        <div class="no-images-icon">📷</div>
+        <div class="no-images-text">未选择图片</div>
+        <div class="no-images-hint">输入Base64字符串并添加到列表</div>
+      </div>
+    `
+  } else {
+    imagesList.innerHTML = selectedImages.map((image, index) => `
+      <div class="image-item" style="display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid #e0e0e0; border-radius: 6px; margin-bottom: 8px; background: white;">
+        <img src="${image.preview}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;" />
+        <div style="flex: 1;">
+          <div style="font-size: 12px; font-weight: 500; color: #333; margin-bottom: 2px;">${image.name}</div>
+          <div style="font-size: 10px; color: #666;">Base64图片</div>
+        </div>
+        <button onclick="removeImage(${index})" style="background: #f56c6c; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 10px;">删除</button>
+      </div>
+    `).join('')
+  }
+}
+
+// 更新上传按钮
+function updateUploadButton() {
+  const uploadBtn = floatingPanel?.querySelector('#upload-images-btn') as HTMLButtonElement
+  if (uploadBtn) {
+    uploadBtn.disabled = selectedImages.length === 0
+    uploadBtn.textContent = `上传到页面 (${selectedImages.length})`
+  }
+}
+
+// 删除图片
+function removeImage(index: number) {
+  selectedImages.splice(index, 1)
+  updateImagesList()
+  updateUploadButton()
+  showNotification('图片已删除', 'info')
+}
+
+// 将removeImage函数添加到全局作用域，供HTML中的onclick使用
+(window as any).removeImage = removeImage
+
+// 将浮窗相关函数添加到全局作用域，供调试使用
+console.log('🔧 开始设置全局调试函数')
+console.log('🔧 当前window对象状态:', {
+  windowExists: typeof window !== 'undefined',
+  windowType: typeof window,
+  isWindow: window instanceof Window
+})
+
+try {
+  console.log('🔧 设置showFloatingPanel...')
+  (window as any).showFloatingPanel = forceShowFloatingPanel
+  console.log('✅ showFloatingPanel 已设置到全局')
+  
+  console.log('🔧 设置hideFloatingPanel...')
+  (window as any).hideFloatingPanel = hideFloatingPanel
+  console.log('✅ hideFloatingPanel 已设置到全局')
+  
+  console.log('🔧 设置getFloatingPanelStatus...')
+  (window as any).getFloatingPanelStatus = () => {
+    console.log('📊 getFloatingPanelStatus被调用')
+    return {
+      exists: !!floatingPanel,
+      isCollapsed: isFloatingPanelCollapsed,
+      selectedImagesCount: selectedImages.length
+    }
+  }
+  console.log('✅ getFloatingPanelStatus 已设置到全局')
+  
+  console.log('🎉 所有全局调试函数设置完成')
+  console.log('🔧 验证全局函数:', {
+    showFloatingPanel: typeof (window as any).showFloatingPanel,
+    hideFloatingPanel: typeof (window as any).hideFloatingPanel,
+    getFloatingPanelStatus: typeof (window as any).getFloatingPanelStatus
+  })
+} catch (error) {
+  console.error('❌ 设置全局调试函数失败:', error)
+  console.error('❌ 错误堆栈:', error.stack)
+}
+
+// 添加调试信息
+console.log('🔧 调试功能已加载，可在控制台使用：')
+console.log('- showFloatingPanel() - 显示浮窗')
+console.log('- hideFloatingPanel() - 隐藏浮窗')
+console.log('- getFloatingPanelStatus() - 查看浮窗状态')
+
+// 上传图片
+function uploadImages() {
+  console.log('🚀 上传图片函数被调用')
+  console.log('📊 当前图片状态:', {
+    selectedImagesCount: selectedImages.length,
+    selectedImages: selectedImages.map(img => ({
+      name: img.name,
+      isBase64: img.isBase64,
+      hasBase64Data: !!img.base64Data
+    }))
+  })
+  
+  if (selectedImages.length === 0) {
+    console.log('❌ 没有选择图片，取消上传')
+    showNotification('请先选择图片', 'warning')
+    return
+  }
+  
+  console.log('🚀 开始上传图片到页面...')
+  showNotification('开始上传图片...', 'info')
+  
+  // 调用实际的上传处理函数
+  console.log('🔄 调用handleImageUpload处理图片')
+  handleImageUpload(selectedImages.map(img => ({
+    name: img.name,
+    data: img.base64Data || '',
+    isBase64: img.isBase64 || false
+  })))
+}
+
+// 清空图片
+function clearImages() {
+  selectedImages = []
+  updateImagesList()
+  updateUploadButton()
+  showNotification('已清空图片', 'info')
+}
+
 // 监听来自popup的消息
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  if (request.action === 'uploadImages') {
-    handleImageUpload(request.images)
-    sendResponse({ success: true })
+  console.log('📨 Content Script 收到消息:', request)
+  console.log('📨 发送者:', sender)
+  console.log('📨 当前浮窗状态:', {
+    floatingPanel: !!floatingPanel,
+    isCollapsed: isFloatingPanelCollapsed,
+    parentNode: floatingPanel?.parentNode?.tagName
+  })
+  
+  if (request.action === 'ping') {
+    console.log('🏓 收到ping请求')
+    sendResponse({ success: true, message: 'Content script is ready' })
+  } else if (request.action === 'showFloatingPanel') {
+    console.log('🎯 收到显示浮窗请求')
+    try {
+      console.log('🎯 开始执行强制显示浮窗')
+      forceShowFloatingPanel()
+      console.log('🎯 强制显示浮窗执行完成')
+      sendResponse({ success: true, message: 'Floating panel shown' })
+    } catch (error) {
+      console.error('❌ 显示浮窗失败:', error)
+      console.error('❌ 错误堆栈:', error.stack)
+      sendResponse({ success: false, error: error.message })
+    }
+  } else if (request.action === 'detectSteps') {
+    console.log('🔍 收到检测步骤请求')
+    try {
+      const stepsInfo = detectElSteps()
+      console.log('✅ 步骤检测完成:', stepsInfo)
+      sendResponse({ success: true, stepsInfo })
+    } catch (error) {
+      console.error('❌ 检测步骤失败:', error)
+      sendResponse({ success: false, error: error.message })
+    }
+  } else if (request.action === 'uploadImages') {
+    console.log('🖼️ 开始处理图片上传请求')
+    console.log('图片数量:', request.images?.length || 0)
+    console.log('图片详情:', request.images?.map(img => ({ name: img.name, dataLength: img.data?.length || 0 })))
+    
+    try {
+      handleImageUpload(request.images)
+      console.log('✅ 图片上传处理完成')
+      sendResponse({ success: true })
+    } catch (error) {
+      console.error('❌ 图片上传处理失败:', error)
+      sendResponse({ success: false, error: error.message })
+    }
+  } else if (request.action === 'triggerFileDialog') {
+    // 此功能已移除，因为不再需要触发文件选择对话框
+    console.log('⚠️ triggerFileDialog功能已移除，直接进行文件上传')
+    showNotification('已移除文件选择对话框功能，直接上传文件', 'info')
+    sendResponse({ success: true, message: 'File dialog trigger removed' })
+  } else {
+    console.log('❓ 未知的消息类型:', request.action)
+    sendResponse({ success: false, error: 'Unknown action' })
   }
+  
+  return true // 保持消息通道开放以支持异步响应
 })
 
 // 处理图片上传
-async function handleImageUpload(images: Array<{name: string, data: string}>) {
-  console.log('开始上传图片:', images.length)
+async function handleImageUpload(images: Array<{name: string, data: string, isBase64?: boolean}>) {
+  console.log('🚀 Content Script: 开始处理图片上传')
+  console.log('📊 图片数量:', images.length)
+  console.log('📋 图片列表:', images.map(img => ({ 
+    name: img.name, 
+    dataLength: img.data.length, 
+    isBase64: img.isBase64 || false 
+  })))
   
   try {
-    // 首先尝试点击el-upload组件来触发文件选择
-    console.log('尝试点击el-upload组件...')
-    const clicked = findAndClickElUpload()
-    
-    if (clicked) {
-      console.log('成功点击el-upload组件')
-      showNotification('已触发文件选择，请稍等...', 'info')
-      
-      // 等待一下让文件选择对话框出现
-      await new Promise(resolve => setTimeout(resolve, 1000))
-    }
-    
-    // 查找页面中的文件上传元素
+    // 直接查找页面中的文件上传元素，不触发文件对话框
+    console.log('🔍 直接查找文件上传元素，跳过文件对话框...')
+    console.log('🔍 查找页面中的文件上传元素...')
     const fileInputs = findFileInputs()
+    console.log('📁 找到文件上传元素数量:', fileInputs.length)
+    console.log('📁 文件上传元素详情:', fileInputs.map((input, index) => ({
+      index,
+      type: input.type,
+      name: input.name,
+      id: input.id,
+      className: input.className,
+      visible: input.offsetParent !== null
+    })))
     
     if (fileInputs.length === 0) {
-      console.error('未找到文件上传元素')
+      console.error('❌ 未找到文件上传元素')
       showNotification('未找到文件上传元素', 'error')
       return
     }
     
     // 为每个图片创建File对象并上传
+    console.log('📤 开始上传图片到页面...')
     for (let i = 0; i < images.length && i < fileInputs.length; i++) {
       const image = images[i]
       const fileInput = fileInputs[i]
       
-      // 将base64转换为File对象
-      const file = await base64ToFile(image.data, image.name)
+      console.log(`🖼️ 处理图片 ${i + 1}/${images.length}: ${image.name}`)
+      console.log(`📁 使用文件输入元素 ${i + 1}/${fileInputs.length}`)
+      console.log(`📁 文件输入元素详情:`, {
+        type: fileInput.type,
+        name: fileInput.name,
+        id: fileInput.id,
+        className: fileInput.className,
+        disabled: fileInput.disabled,
+        multiple: fileInput.multiple,
+        accept: fileInput.accept
+      })
       
-      // 创建FileList
-      const dataTransfer = new DataTransfer()
-      dataTransfer.items.add(file)
-      
-      // 设置文件到input
-      fileInput.files = dataTransfer.files
-      
-      // 触发change事件
-      const changeEvent = new Event('change', { bubbles: true })
-      fileInput.dispatchEvent(changeEvent)
-      
-      console.log(`已上传图片: ${image.name}`)
+      try {
+        // 将base64转换为File对象
+        console.log('🔄 转换Base64为File对象...')
+        console.log('🔄 Base64数据长度:', image.data.length)
+        console.log('🔄 Base64数据前50字符:', image.data.substring(0, 50))
+        const file = await base64ToFile(image.data, image.name)
+        console.log('✅ File对象创建成功:', { name: file.name, size: file.size, type: file.type })
+        
+        // 创建FileList
+        console.log('📋 创建FileList...')
+        const dataTransfer = new DataTransfer()
+        dataTransfer.items.add(file)
+        console.log('✅ FileList创建成功，文件数量:', dataTransfer.files.length)
+        
+        // 设置文件到input
+        console.log('📎 设置文件到input元素...')
+        fileInput.files = dataTransfer.files
+        console.log('✅ 文件已设置到input，当前files数量:', fileInput.files.length)
+        
+        // 触发多种事件以确保页面正确处理文件
+        console.log('🎯 触发文件相关事件...')
+        
+        // 1. 触发change事件
+        const changeEvent = new Event('change', { bubbles: true, cancelable: true })
+        fileInput.dispatchEvent(changeEvent)
+        console.log('✅ change事件已触发')
+        
+        // 2. 触发input事件
+        const inputEvent = new Event('input', { bubbles: true, cancelable: true })
+        fileInput.dispatchEvent(inputEvent)
+        console.log('✅ input事件已触发')
+        
+        // 3. 触发自定义事件（某些框架可能需要）
+        const customEvent = new CustomEvent('fileSelected', { 
+          bubbles: true, 
+          cancelable: true,
+          detail: { files: dataTransfer.files }
+        })
+        fileInput.dispatchEvent(customEvent)
+        console.log('✅ fileSelected自定义事件已触发')
+        
+        // 4. 尝试触发focus和blur事件
+        fileInput.focus()
+        const blurEvent = new Event('blur', { bubbles: true, cancelable: true })
+        fileInput.dispatchEvent(blurEvent)
+        console.log('✅ focus/blur事件已触发')
+        
+        console.log(`✅ 图片 ${image.name} 上传完成`)
+        
+        // 等待一下再处理下一张图片
+        if (i < images.length - 1) {
+          console.log('⏳ 等待处理下一张图片...')
+          await new Promise(resolve => setTimeout(resolve, 500))
+        }
+        
+      } catch (error) {
+        console.error(`❌ 处理图片 ${image.name} 失败:`, error)
+        showNotification(`处理图片 ${image.name} 失败: ${error}`, 'error')
+      }
     }
     
-    showNotification(`成功上传 ${Math.min(images.length, fileInputs.length)} 张图片`, 'success')
+    const successCount = Math.min(images.length, fileInputs.length)
+    console.log(`🎉 图片上传完成，成功上传 ${successCount} 张图片`)
+    showNotification(`成功上传 ${successCount} 张图片到页面`, 'success')
     
   } catch (error) {
-    console.error('上传图片失败:', error)
+    console.error('❌ 上传图片失败:', error)
+    console.error('错误堆栈:', error.stack)
     showNotification('上传失败: ' + error, 'error')
   }
 }
 
 // 查找页面中的文件上传元素
 function findFileInputs(): HTMLInputElement[] {
+  console.log('🔍 开始查找页面中的文件上传元素...')
   const inputs: HTMLInputElement[] = []
   
   // 查找所有type为file的input元素
+  console.log('📁 查找所有input[type="file"]元素...')
   const fileInputs = document.querySelectorAll('input[type="file"]')
-  fileInputs.forEach(input => {
+  console.log('📊 找到的input元素数量:', fileInputs.length)
+  
+  fileInputs.forEach((input, index) => {
+    console.log(`📁 检查input元素 ${index + 1}:`, {
+      tagName: input.tagName,
+      type: input.type,
+      name: input.name,
+      id: input.id,
+      className: input.className,
+      visible: input.offsetParent !== null,
+      disabled: input.disabled,
+      multiple: input.multiple,
+      accept: input.accept
+    })
+    
     if (input instanceof HTMLInputElement) {
       inputs.push(input)
+      console.log(`✅ 添加input元素 ${index + 1} 到列表`)
+    } else {
+      console.log(`❌ input元素 ${index + 1} 不是HTMLInputElement类型`)
     }
   })
   
   // 如果没找到，尝试查找其他可能的上传元素
   if (inputs.length === 0) {
+    console.log('🔍 未找到直接的文件输入元素，尝试查找其他可能的上传元素...')
     // 查找包含upload、file等关键词的元素
     const uploadElements = document.querySelectorAll('[class*="upload"], [class*="file"], [id*="upload"], [id*="file"]')
-    uploadElements.forEach(element => {
+    console.log('📊 找到的上传相关元素数量:', uploadElements.length)
+    
+    uploadElements.forEach((element, index) => {
+      console.log(`🔍 检查上传元素 ${index + 1}:`, {
+        tagName: element.tagName,
+        className: element.className,
+        id: element.id,
+        visible: element.offsetParent !== null
+      })
+      
       const input = element.querySelector('input[type="file"]')
       if (input instanceof HTMLInputElement) {
+        console.log(`✅ 在上传元素 ${index + 1} 中找到文件输入元素`)
         inputs.push(input)
+      } else {
+        console.log(`❌ 上传元素 ${index + 1} 中没有找到文件输入元素`)
       }
     })
   }
   
-  console.log('找到文件上传元素:', inputs.length)
+  console.log('📊 最终找到的文件上传元素数量:', inputs.length)
+  console.log('📋 文件上传元素详情:', inputs.map((input, index) => ({
+    index,
+    name: input.name,
+    id: input.id,
+    className: input.className,
+    visible: input.offsetParent !== null,
+    disabled: input.disabled,
+    multiple: input.multiple,
+    accept: input.accept
+  })))
+  
   return inputs
 }
 
-// 查找并模拟点击el-upload组件
-function findAndClickElUpload(): boolean {
-  // 查找el-upload相关的点击元素
-  const uploadSelectors = [
-    '.el-upload',
-    '.el-upload--picture-card',
-    '.el-upload-dragger',
-    '[class*="el-upload"]',
-    '[class*="upload"]',
-    'button[class*="upload"]',
-    'div[class*="upload"]'
-  ]
-  
-  for (const selector of uploadSelectors) {
-    const elements = document.querySelectorAll(selector)
-    console.log(`查找选择器 ${selector}: 找到 ${elements.length} 个元素`)
-    
-    elements.forEach((element, index) => {
-      // 检查元素是否可见且可点击
-      if (element instanceof HTMLElement && 
-          element.offsetParent !== null && 
-          !element.disabled) {
-        
-        console.log(`尝试点击元素 ${index}:`, element)
-        
-        // 模拟点击事件
-        const clickEvent = new MouseEvent('click', {
-          bubbles: true,
-          cancelable: true,
-          view: window
-        })
-        
-        element.dispatchEvent(clickEvent)
-        
-        // 也尝试直接调用click方法
-        if (typeof element.click === 'function') {
-          element.click()
-        }
-        
-        return true
-      }
-    })
-  }
-  
-  return false
-}
+// 注意：已移除triggerFileDialog函数，因为不再需要触发文件选择对话框
+
+// 注意：已移除findAndClickElUpload函数，因为不再需要点击上传组件
 
 // Base64转File对象
 function base64ToFile(base64: string, filename: string): Promise<File> {
   return new Promise((resolve, reject) => {
     try {
-      // 移除data:image/...;base64,前缀
-      const base64Data = base64.split(',')[1]
+      console.log('🔄 开始转换Base64为File对象...')
+      console.log('Base64数据长度:', base64.length)
+      console.log('文件名:', filename)
+      
+      // 检查是否是完整的data URL格式
+      let base64Data: string
+      let mimeType: string = 'image/jpeg' // 默认类型
+      
+      if (base64.startsWith('data:')) {
+        // 提取MIME类型
+        const mimeMatch = base64.match(/^data:([^;]+);base64,/)
+        if (mimeMatch) {
+          mimeType = mimeMatch[1]
+          console.log('检测到MIME类型:', mimeType)
+        }
+        
+        // 移除data:image/...;base64,前缀
+        base64Data = base64.split(',')[1]
+      } else {
+        // 假设是纯base64数据
+        base64Data = base64
+        console.log('使用默认MIME类型:', mimeType)
+      }
+      
+      console.log('Base64数据长度（处理后）:', base64Data.length)
+      
       const byteCharacters = atob(base64Data)
       const byteNumbers = new Array(byteCharacters.length)
       
@@ -154,11 +1406,18 @@ function base64ToFile(base64: string, filename: string): Promise<File> {
       }
       
       const byteArray = new Uint8Array(byteNumbers)
-      const blob = new Blob([byteArray], { type: 'image/jpeg' })
-      const file = new File([blob], filename, { type: 'image/jpeg' })
+      const blob = new Blob([byteArray], { type: mimeType })
+      const file = new File([blob], filename, { type: mimeType })
+      
+      console.log('✅ File对象创建成功:', {
+        name: file.name,
+        size: file.size,
+        type: file.type
+      })
       
       resolve(file)
     } catch (error) {
+      console.error('❌ Base64转换失败:', error)
       reject(error)
     }
   })
@@ -205,6 +1464,54 @@ function showNotification(message: string, type: 'success' | 'error' | 'info' = 
   }, 3000)
 }
 
+// 显示页面通知（用于步骤变化提醒）
+function showPageNotification(message: string, type: 'success' | 'error' | 'info' = 'info') {
+  // 创建页面通知元素
+  const notification = document.createElement('div')
+  notification.style.cssText = `
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 20px 30px;
+    border-radius: 8px;
+    color: white;
+    font-size: 16px;
+    font-weight: 500;
+    z-index: 10001;
+    max-width: 400px;
+    text-align: center;
+    word-wrap: break-word;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+  `
+  
+  // 根据类型设置颜色
+  switch (type) {
+    case 'success':
+      notification.style.backgroundColor = '#67c23a'
+      break
+    case 'error':
+      notification.style.backgroundColor = '#f56c6c'
+      break
+    default:
+      notification.style.backgroundColor = '#409eff'
+  }
+  
+  notification.innerHTML = `
+    <div style="margin-bottom: 10px; font-size: 18px;">🔔</div>
+    <div>${message}</div>
+  `
+  document.body.appendChild(notification)
+  
+  // 5秒后自动移除
+  setTimeout(() => {
+    if (notification.parentNode) {
+      notification.parentNode.removeChild(notification)
+    }
+  }, 5000)
+}
+
 // 页面加载完成后自动检查
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', init)
@@ -215,33 +1522,32 @@ if (document.readyState === 'loading') {
 function init() {
   console.log('页面加载完成，插件已就绪')
   
-  // 延迟一下再尝试自动点击，确保页面完全加载
-  setTimeout(() => {
-    console.log('尝试自动点击el-upload组件...')
-    const clicked = findAndClickElUpload()
-    if (clicked) {
-      console.log('自动点击成功')
-      showNotification('已自动触发文件选择', 'success')
-    } else {
-      console.log('未找到可点击的el-upload组件')
-    }
-  }, 2000)
+  // 初始检测步骤
+  const initialStepsInfo = detectElSteps()
+  if (initialStepsInfo.found) {
+    console.log('🎯 初始步骤检测结果:', initialStepsInfo)
+    
+    // 第一次加载时也显示浮动面板
+    setTimeout(() => {
+      console.log('🚀 首次加载，显示浮动面板...')
+      showFloatingPanel(initialStepsInfo)
+    }, 2000) // 延迟2秒显示，确保页面完全加载
+  }
   
-  // 监听页面变化，自动检测上传元素
+  // 监听页面变化，检测上传元素和步骤变化
   const observer = new MutationObserver((mutations) => {
     mutations.forEach((mutation) => {
       if (mutation.type === 'childList') {
+        // 检测文件上传元素
         const fileInputs = findFileInputs()
         if (fileInputs.length > 0) {
           console.log('检测到文件上传元素:', fileInputs.length)
-          
-          // 如果检测到新的上传元素，尝试点击
-          setTimeout(() => {
-            const clicked = findAndClickElUpload()
-            if (clicked) {
-              console.log('检测到新上传元素并自动点击')
-            }
-          }, 500)
+        }
+        
+        // 检测步骤变化
+        const stepsInfo = detectElSteps()
+        if (stepsInfo.found) {
+          console.log('🔄 步骤状态变化:', stepsInfo)
         }
       }
     })

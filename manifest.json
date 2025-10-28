@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "自动上传证件插件",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "在指定页面自动弹出并上传D盘图片的Chrome插件",
   "permissions": [
     "activeTab",
     "storage",
-    "scripting"
+    "scripting",
+    "file://*/*"
   ],
   "host_permissions": [
     "https://s.nia.gov.cn/*"
@@ -19,8 +20,7 @@
     }
   ],
   "action": {
-    "default_popup": "popup.html",
-    "default_title": "自动上传证件"
+    "default_title": "自动上传证件 - 点击显示浮窗"
   },
   "web_accessible_resources": [
     {
