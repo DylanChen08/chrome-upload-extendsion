@@ -368,80 +368,141 @@ function detectStep3Inputs() {
   }
   
   try {
-    // 查找特定label for的输入框
-    const targetLabelFors = ['zwxm', 'csd', 'jwdhCode', 'email', 'qzhm']
+    // 特殊处理每个目标字段的查找
+    const targetInputs: HTMLElement[] = []
+    const fieldMappings: Array<{id: string, name: string, input: HTMLElement | null}> = []
     
-    // 首先通过label for属性查找对应的输入框
-    const inputSelectors = [
-      // 通过label for属性直接查找输入框
-      '#zwxm',
-      '#csd', 
-      '#jwdhCode',
-      '#email',
-      '#qzhm',
-      // 兜底选择器
-      '.el-input input[type="text"]',
-      '.el-input input[type="email"]',
-      '.el-input input[type="tel"]',
-      '.el-input input[type="number"]',
-      '.el-input input[type="password"]',
-      '.el-input input[type="url"]',
-      '.el-input input[type="search"]',
-      '.el-input input[type="date"]',
-      '.el-input input[type="time"]',
-      '.el-input input[type="datetime-local"]',
-      '.el-textarea textarea',
-      '.el-textarea__inner',
-      '.el-input input',
-      '.el-input__inner'
-    ]
+    // 查找zwxm (中文姓名) - 使用特定选择器
+    let zwxmInput = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(1) > div:nth-child(1) > div > div > input") as HTMLInputElement
+    if (zwxmInput) {
+      targetInputs.push(zwxmInput)
+      fieldMappings.push({id: 'zwxm', name: '中文姓名', input: zwxmInput})
+      console.log('✅ 找到zwxm字段')
+    } else {
+      // 备用查找方法
+      zwxmInput = document.querySelector(`#zwxm`) as HTMLInputElement
+      if (zwxmInput) {
+        targetInputs.push(zwxmInput)
+        fieldMappings.push({id: 'zwxm', name: '中文姓名', input: zwxmInput})
+        console.log('✅ 通过备用方法找到zwxm字段')
+      }
+    }
     
-    let allInputs: HTMLElement[] = []
-    
-    // 使用多种选择器查找输入框
-    inputSelectors.forEach(selector => {
-      const inputs = document.querySelectorAll(selector) as NodeListOf<HTMLElement>
-      allInputs = allInputs.concat(Array.from(inputs))
-    })
-    
-    // 去重 - 基于元素引用去重
-    const uniqueInputs = Array.from(new Set(allInputs))
-    
-    // 进一步过滤，确保获取的是真正的原生输入元素
-    const nativeInputs = uniqueInputs.filter(input => {
-      const tagName = input.tagName.toLowerCase()
-      return tagName === 'input' || tagName === 'textarea'
-    })
-    
-    // 过滤出匹配目标label for的输入框
-    const targetInputs = nativeInputs.filter(input => {
-      const inputId = input.id
-      const inputName = (input as HTMLInputElement).name
-      
-      // 检查是否匹配目标label for
-      const matchesTarget = targetLabelFors.some(targetFor => {
-        return inputId === targetFor || inputName === targetFor
-      })
-      
-      // 如果没有id和name，尝试通过父级label查找
-      if (!matchesTarget && !inputId && !inputName) {
-        const parentLabel = input.closest('.el-form-item')?.querySelector('.el-form-item__label')
-        if (parentLabel) {
-          const labelFor = parentLabel.getAttribute('for')
-          return targetLabelFors.includes(labelFor || '')
+    // 查找csd (出生地) - 使用特定选择器
+    let csdInput = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(1) > div.el-form-item.no-label.is-success.el-form-item--middle > div > div > input") as HTMLInputElement
+    if (csdInput) {
+      targetInputs.push(csdInput)
+      fieldMappings.push({id: 'csd', name: '出生地', input: csdInput})
+      console.log('✅ 找到csd字段')
+    } else {
+      // 备用查找方法
+      const formItems = document.querySelectorAll('.el-form-item.no-label')
+      for (const item of formItems) {
+        const inputEl = item.querySelector('input[placeholder*="城市"]') as HTMLInputElement
+        if (inputEl) {
+          targetInputs.push(inputEl)
+          fieldMappings.push({id: 'csd', name: '出生地', input: inputEl})
+          console.log('✅ 通过备用方法找到csd字段')
+          break
         }
       }
-      
-      return matchesTarget
-    })
+    }
     
-    console.log('📊 找到输入框数量:', uniqueInputs.length)
-    console.log('📊 原生输入元素数量:', nativeInputs.length)
-    console.log('🎯 匹配目标label for的输入框数量:', targetInputs.length)
-    console.log('🎯 目标label for:', targetLabelFors)
+    // 查找jwdhCode (联系电话代码) - 使用特定选择器
+    let jwdhCodeInput = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(1) > div.el-form-item.no-label.is-error.is-required.el-form-item--middle > div > div.el-input.el-input--middle > input") as HTMLInputElement
+    if (jwdhCodeInput) {
+      targetInputs.push(jwdhCodeInput)
+      fieldMappings.push({id: 'jwdhCode', name: '联系电话代码', input: jwdhCodeInput})
+      console.log('✅ 找到jwdhCode字段')
+    } else {
+      // 备用查找方法
+      const formItems = document.querySelectorAll('.el-form-item.no-label')
+      for (const item of formItems) {
+        const inputEl = item.querySelector('input[placeholder*="联系电话"]') as HTMLInputElement
+        if (inputEl) {
+          targetInputs.push(inputEl)
+          fieldMappings.push({id: 'jwdhCode', name: '联系电话代码', input: inputEl})
+          console.log('✅ 通过备用方法找到jwdhCode字段')
+          break
+        }
+      }
+    }
+    
+    // 查找email (电子邮箱) - 使用特定选择器
+    let emailInput = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(2) > div.el-form-item.is-success.el-form-item--middle > div > div > input") as HTMLInputElement
+    if (emailInput) {
+      targetInputs.push(emailInput)
+      fieldMappings.push({id: 'email', name: '电子邮箱', input: emailInput})
+      console.log('✅ 找到email字段')
+    } else {
+      // 备用查找方法1: 通过ID查找
+      emailInput = document.querySelector(`#email`) as HTMLInputElement
+      if (emailInput) {
+        targetInputs.push(emailInput)
+        fieldMappings.push({id: 'email', name: '电子邮箱', input: emailInput})
+        console.log('✅ 通过ID找到email字段')
+      } else {
+        // 备用查找方法2: 通过placeholder查找
+        emailInput = document.querySelector('input[placeholder*="邮箱"]') as HTMLInputElement
+        if (emailInput) {
+          targetInputs.push(emailInput)
+          fieldMappings.push({id: 'email', name: '电子邮箱', input: emailInput})
+          console.log('✅ 通过placeholder找到email字段')
+        } else {
+          // 备用查找方法3: 通过label查找
+          const emailLabel = document.querySelector('label[for="email"]')
+          if (emailLabel) {
+            emailInput = emailLabel.closest('.el-form-item')?.querySelector('input') as HTMLInputElement
+            if (emailInput) {
+              targetInputs.push(emailInput)
+              fieldMappings.push({id: 'email', name: '电子邮箱', input: emailInput})
+              console.log('✅ 通过label找到email字段')
+            }
+          }
+        }
+      }
+    }
+    
+    // 查找qzhm (签证号码) - 使用特定选择器
+    let qzhmInput = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(2) > div.el-form-item.is-error.is-required.el-form-item--middle > div > div.el-input.el-input--middle > input") as HTMLInputElement
+    if (qzhmInput) {
+      targetInputs.push(qzhmInput)
+      fieldMappings.push({id: 'qzhm', name: '签证号码', input: qzhmInput})
+      console.log('✅ 找到qzhm字段')
+    } else {
+      // 备用查找方法1: 通过ID查找
+      qzhmInput = document.querySelector(`#qzhm`) as HTMLInputElement
+      if (qzhmInput) {
+        targetInputs.push(qzhmInput)
+        fieldMappings.push({id: 'qzhm', name: '签证号码', input: qzhmInput})
+        console.log('✅ 通过ID找到qzhm字段')
+      } else {
+        // 备用查找方法2: 通过placeholder查找
+        qzhmInput = document.querySelector('input[placeholder*="签证"]') as HTMLInputElement
+        if (qzhmInput) {
+          targetInputs.push(qzhmInput)
+          fieldMappings.push({id: 'qzhm', name: '签证号码', input: qzhmInput})
+          console.log('✅ 通过placeholder找到qzhm字段')
+        } else {
+          // 备用查找方法3: 通过label查找
+          const qzhmLabel = document.querySelector('label[for="qzhm"]')
+          if (qzhmLabel) {
+            qzhmInput = qzhmLabel.closest('.el-form-item')?.querySelector('input') as HTMLInputElement
+            if (qzhmInput) {
+              targetInputs.push(qzhmInput)
+              fieldMappings.push({id: 'qzhm', name: '签证号码', input: qzhmInput})
+              console.log('✅ 通过label找到qzhm字段')
+            }
+          }
+        }
+      }
+    }
+    
+    console.log('🎯 匹配目标字段的输入框数量:', targetInputs.length)
+    console.log('🎯 找到的字段:', fieldMappings.map(f => f.name))
     
     if (targetInputs.length === 0) {
-      console.log('❌ 未找到匹配目标label for的输入框')
+      console.log('❌ 未找到匹配目标字段的输入框')
       return inputInfo
     }
     
@@ -463,43 +524,22 @@ function detectStep3Inputs() {
       // 获取占位符文本
       const placeholder = (input as HTMLInputElement | HTMLTextAreaElement).placeholder || ''
       
-      // 获取标签文本和for属性
-      let label = ''
-      let labelFor = ''
-      let labelElement: HTMLElement | null = null
+      // 获取字段映射信息
+      const fieldMapping = fieldMappings.find(f => f.input === input)
+      const fieldId = fieldMapping?.id || ''
+      const fieldName = fieldMapping?.name || ''
       
-      // 方法1: 通过el-form-item查找label
+      // 获取标签文本和for属性
+      let label = fieldName
+      let labelFor = fieldId
+      
+      // 尝试从DOM中获取更准确的label信息
       const formItem = input.closest('.el-form-item')
       if (formItem) {
-        labelElement = formItem.querySelector('.el-form-item__label') as HTMLElement
+        const labelElement = formItem.querySelector('.el-form-item__label') as HTMLElement
         if (labelElement) {
-          label = labelElement.textContent?.trim() || ''
-          labelFor = labelElement.getAttribute('for') || ''
-        }
-      }
-      
-      // 方法2: 如果没找到，尝试通过for属性反向查找
-      if (!labelElement && input.id) {
-        labelElement = document.querySelector(`label[for="${input.id}"]`) as HTMLElement
-        if (labelElement) {
-          label = labelElement.textContent?.trim() || ''
-          labelFor = labelElement.getAttribute('for') || ''
-        }
-      }
-      
-      // 方法3: 查找父级或兄弟级的label元素
-      if (!labelElement) {
-        // 查找父级中的label
-        let parent = input.parentElement
-        while (parent && parent !== document.body) {
-          const parentLabel = parent.querySelector('label')
-          if (parentLabel) {
-            labelElement = parentLabel as HTMLElement
-            label = parentLabel.textContent?.trim() || ''
-            labelFor = parentLabel.getAttribute('for') || ''
-            break
-          }
-          parent = parent.parentElement
+          label = labelElement.textContent?.trim() || fieldName
+          labelFor = labelElement.getAttribute('for') || fieldId
         }
       }
       
@@ -507,7 +547,7 @@ function detectStep3Inputs() {
       const name = (input as HTMLInputElement).name || ''
       
       // 获取id属性
-      const id = input.id || ''
+      const id = input.id || fieldId
       
       // 获取class名称
       const className = input.className || ''
@@ -515,7 +555,7 @@ function detectStep3Inputs() {
       // 检查是否必填
       const isRequired = input.hasAttribute('required') || 
                         input.getAttribute('aria-required') === 'true' ||
-                        input.closest('.el-form-item')?.querySelector('.el-form-item__label')?.textContent?.includes('*') ||
+                        input.closest('.el-form-item')?.classList.contains('is-required') ||
                         false
       
       // 生成唯一选择器
@@ -2228,33 +2268,108 @@ function autoFillStep3Form() {
   
   let filledCount = 0
   
-  // 查找并填写每个字段
+  // 特殊处理每个字段的查找逻辑
   Object.entries(testData).forEach(([fieldId, value]) => {
     console.log(`🔍 查找字段 ${fieldId}...`)
     
     let input: HTMLInputElement | null = null
     
-    // 方法1: 通过ID查找
-    input = document.querySelector(`#${fieldId}`) as HTMLInputElement
-    if (input) {
-      console.log(`✅ 通过ID找到字段 ${fieldId}`)
-    } else {
-      // 方法2: 通过name查找
-      input = document.querySelector(`input[name="${fieldId}"]`) as HTMLInputElement
+    if (fieldId === 'zwxm') {
+      // 中文姓名 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(1) > div:nth-child(1) > div > div > input") as HTMLInputElement
       if (input) {
-        console.log(`✅ 通过name找到字段 ${fieldId}`)
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
       } else {
-        // 方法3: 通过label for查找
-        const label = document.querySelector(`label[for="${fieldId}"]`)
-        if (label) {
-          input = label.nextElementSibling as HTMLInputElement
-          if (input && input.tagName.toLowerCase() === 'input') {
-            console.log(`✅ 通过label for找到字段 ${fieldId}`)
+        // 备用查找方法
+        input = document.querySelector(`#${fieldId}`) as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    } else if (fieldId === 'csd') {
+      // 出生地 - 使用您提供的选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(1) > div.el-form-item.no-label.is-success.el-form-item--middle > div > div > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        const formItems = document.querySelectorAll('.el-form-item.no-label')
+        for (const item of formItems) {
+          const inputEl = item.querySelector('input[placeholder*="城市"]') as HTMLInputElement
+          if (inputEl) {
+            input = inputEl
+            console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+            break
+          }
+        }
+      }
+    } else if (fieldId === 'jwdhCode') {
+      // 联系电话代码 - 使用您提供的选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(1) > div.el-form-item.no-label.is-error.is-required.el-form-item--middle > div > div.el-input.el-input--middle > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        const formItems = document.querySelectorAll('.el-form-item.no-label')
+        for (const item of formItems) {
+          const inputEl = item.querySelector('input[placeholder*="联系电话"]') as HTMLInputElement
+          if (inputEl) {
+            input = inputEl
+            console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+            break
+          }
+        }
+      }
+    } else if (fieldId === 'email') {
+      // 电子邮箱 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(2) > div.el-form-item.is-success.el-form-item--middle > div > div > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法1: 通过ID查找
+        input = document.querySelector(`#${fieldId}`) as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过ID找到字段 ${fieldId}`)
+        } else {
+          // 备用查找方法2: 通过placeholder查找
+          input = document.querySelector('input[placeholder*="邮箱"]') as HTMLInputElement
+          if (input) {
+            console.log(`✅ 通过placeholder找到字段 ${fieldId}`)
           } else {
-            // 查找父级中的input
-            input = label.closest('.el-form-item')?.querySelector('input') as HTMLInputElement
-            if (input) {
-              console.log(`✅ 通过label父级找到字段 ${fieldId}`)
+            // 备用查找方法3: 通过label查找
+            const emailLabel = document.querySelector('label[for="email"]')
+            if (emailLabel) {
+              input = emailLabel.closest('.el-form-item')?.querySelector('input') as HTMLInputElement
+              if (input) {
+                console.log(`✅ 通过label找到字段 ${fieldId}`)
+              }
+            }
+          }
+        }
+      }
+    } else if (fieldId === 'qzhm') {
+      // 签证号码 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(2) > div.el-form-item.is-error.is-required.el-form-item--middle > div > div.el-input.el-input--middle > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法1: 通过ID查找
+        input = document.querySelector(`#${fieldId}`) as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过ID找到字段 ${fieldId}`)
+        } else {
+          // 备用查找方法2: 通过placeholder查找
+          input = document.querySelector('input[placeholder*="签证"]') as HTMLInputElement
+          if (input) {
+            console.log(`✅ 通过placeholder找到字段 ${fieldId}`)
+          } else {
+            // 备用查找方法3: 通过label查找
+            const qzhmLabel = document.querySelector('label[for="qzhm"]')
+            if (qzhmLabel) {
+              input = qzhmLabel.closest('.el-form-item')?.querySelector('input') as HTMLInputElement
+              if (input) {
+                console.log(`✅ 通过label找到字段 ${fieldId}`)
+              }
             }
           }
         }
