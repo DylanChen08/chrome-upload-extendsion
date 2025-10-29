@@ -334,6 +334,246 @@ function debugElInputs() {
 // 将调试函数暴露到全局，方便在控制台调用
 ;(window as any).debugElInputs = debugElInputs
 
+// 检测页面上的step4特定输入框（zhzzxzqhdm, jhcjjtbc, zfyqdw, zfyqlxdh, zfyqr）
+function detectStep4Inputs() {
+  console.log('🔍 开始检测页面上的step4特定输入框...')
+  
+  const inputInfo = {
+    found: false,
+    totalInputs: 0,
+    emptyInputs: [] as Array<{
+      element: HTMLElement,
+      placeholder: string,
+      label: string,
+      labelFor: string,
+      name: string,
+      id: string,
+      className: string,
+      value: string,
+      isRequired: boolean,
+      selector: string
+    }>,
+    filledInputs: [] as Array<{
+      element: HTMLElement,
+      placeholder: string,
+      label: string,
+      labelFor: string,
+      name: string,
+      id: string,
+      className: string,
+      value: string,
+      isRequired: boolean,
+      selector: string
+    }>
+  }
+  
+  try {
+    // 特殊处理每个目标字段的查找
+    const targetInputs: HTMLElement[] = []
+    const fieldMappings: Array<{id: string, name: string, input: HTMLElement | null}> = []
+    
+    // 查找zhzzxzqhdm (在华住址) - textarea
+    let zhzzxzqhdmInput = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(1) > div.el-form-item.no-label.is-required.el-form-item--middle > div > div > textarea") as HTMLTextAreaElement
+    if (zhzzxzqhdmInput) {
+      targetInputs.push(zhzzxzqhdmInput)
+      fieldMappings.push({id: 'zhzzxzqhdm', name: '在华住址', input: zhzzxzqhdmInput})
+      console.log('✅ 找到zhzzxzqhdm字段')
+    } else {
+      // 备用查找方法
+      zhzzxzqhdmInput = document.querySelector('textarea[placeholder*="详细地址"]') as HTMLTextAreaElement
+      if (zhzzxzqhdmInput) {
+        targetInputs.push(zhzzxzqhdmInput)
+        fieldMappings.push({id: 'zhzzxzqhdm', name: '在华住址', input: zhzzxzqhdmInput})
+        console.log('✅ 通过备用方法找到zhzzxzqhdm字段')
+      }
+    }
+    
+    // 查找jhcjjtbc (出境航班/车次/船次)
+    let jhcjjtbcInput = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(2) > div:nth-child(6) > div > div > input") as HTMLInputElement
+    if (jhcjjtbcInput) {
+      targetInputs.push(jhcjjtbcInput)
+      fieldMappings.push({id: 'jhcjjtbc', name: '出境航班/车次/船次', input: jhcjjtbcInput})
+      console.log('✅ 找到jhcjjtbc字段')
+    } else {
+      // 备用查找方法
+      jhcjjtbcInput = document.querySelector('input[placeholder*="出境航班"]') as HTMLInputElement
+      if (jhcjjtbcInput) {
+        targetInputs.push(jhcjjtbcInput)
+        fieldMappings.push({id: 'jhcjjtbc', name: '出境航班/车次/船次', input: jhcjjtbcInput})
+        console.log('✅ 通过备用方法找到jhcjjtbc字段')
+      }
+    }
+    
+    // 查找zfyqdw (单位名称) - 中方邀请单位
+    let zfyqdwInput = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(2) > div:nth-child(2) > div:nth-child(2) > div > div.el-input.el-input--middle > input") as HTMLInputElement
+    if (zfyqdwInput) {
+      targetInputs.push(zfyqdwInput)
+      fieldMappings.push({id: 'zfyqdw', name: '单位名称', input: zfyqdwInput})
+      console.log('✅ 找到zfyqdw字段')
+    } else {
+      // 备用查找方法
+      zfyqdwInput = document.querySelector('input[placeholder*="邀请单位名称"]') as HTMLInputElement
+      if (zfyqdwInput) {
+        targetInputs.push(zfyqdwInput)
+        fieldMappings.push({id: 'zfyqdw', name: '单位名称', input: zfyqdwInput})
+        console.log('✅ 通过备用方法找到zfyqdw字段')
+      }
+    }
+    
+    // 查找zfyqlxdh (单位联系方式) - 中方邀请单位
+    let zfyqlxdhInput = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(2) > div:nth-child(2) > div:nth-child(4) > div > div.el-input.el-input--middle > input") as HTMLInputElement
+    if (zfyqlxdhInput) {
+      targetInputs.push(zfyqlxdhInput)
+      fieldMappings.push({id: 'zfyqlxdh', name: '单位联系方式', input: zfyqlxdhInput})
+      console.log('✅ 找到zfyqlxdh字段')
+    } else {
+      // 备用查找方法
+      zfyqlxdhInput = document.querySelector('input[placeholder*="单位联系方式"]') as HTMLInputElement
+      if (zfyqlxdhInput) {
+        targetInputs.push(zfyqlxdhInput)
+        fieldMappings.push({id: 'zfyqlxdh', name: '单位联系方式', input: zfyqlxdhInput})
+        console.log('✅ 通过备用方法找到zfyqlxdh字段')
+      }
+    }
+    
+    // 查找zfyqr (邀请人姓名) - 中方邀请人
+    let zfyqrInput = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(2) > div:nth-child(2) > div:nth-child(3) > div > div > input") as HTMLInputElement
+    if (zfyqrInput) {
+      targetInputs.push(zfyqrInput)
+      fieldMappings.push({id: 'zfyqr', name: '邀请人姓名', input: zfyqrInput})
+      console.log('✅ 找到zfyqr字段')
+    } else {
+      // 备用查找方法
+      zfyqrInput = document.querySelector('input[placeholder*="邀请人姓名"]') as HTMLInputElement
+      if (zfyqrInput) {
+        targetInputs.push(zfyqrInput)
+        fieldMappings.push({id: 'zfyqr', name: '邀请人姓名', input: zfyqrInput})
+        console.log('✅ 通过备用方法找到zfyqr字段')
+      }
+    }
+    
+    console.log('🎯 匹配目标字段的输入框数量:', targetInputs.length)
+    console.log('🎯 找到的字段:', fieldMappings.map(f => f.name))
+    
+    if (targetInputs.length === 0) {
+      console.log('❌ 未找到匹配目标字段的输入框')
+      return inputInfo
+    }
+    
+    inputInfo.found = true
+    inputInfo.totalInputs = targetInputs.length
+    
+    // 分析每个匹配的输入框
+    targetInputs.forEach((input, index) => {
+      console.log(`🔍 分析输入框 ${index + 1}:`, input)
+      
+      // 获取输入框的值
+      let value = ''
+      if (input.tagName.toLowerCase() === 'input') {
+        value = (input as HTMLInputElement).value?.trim() || ''
+      } else if (input.tagName.toLowerCase() === 'textarea') {
+        value = (input as HTMLTextAreaElement).value?.trim() || ''
+      }
+      
+      // 获取占位符文本
+      const placeholder = (input as HTMLInputElement | HTMLTextAreaElement).placeholder || ''
+      
+      // 获取字段映射信息
+      const fieldMapping = fieldMappings.find(f => f.input === input)
+      const fieldId = fieldMapping?.id || ''
+      const fieldName = fieldMapping?.name || ''
+      
+      // 获取标签文本和for属性
+      let label = fieldName
+      let labelFor = fieldId
+      
+      // 尝试从DOM中获取更准确的label信息
+      const formItem = input.closest('.el-form-item')
+      if (formItem) {
+        const labelElement = formItem.querySelector('.el-form-item__label') as HTMLElement
+        if (labelElement) {
+          label = labelElement.textContent?.trim() || fieldName
+          labelFor = labelElement.getAttribute('for') || fieldId
+        }
+      }
+      
+      // 获取name属性
+      const name = (input as HTMLInputElement).name || ''
+      
+      // 获取id属性
+      const id = input.id || fieldId
+      
+      // 获取class名称
+      const className = input.className || ''
+      
+      // 检查是否必填
+      const isRequired = input.hasAttribute('required') || 
+                        input.getAttribute('aria-required') === 'true' ||
+                        input.closest('.el-form-item')?.classList.contains('is-required') ||
+                        false
+      
+      // 生成唯一选择器
+      const selector = generateUniqueSelector(input)
+      
+      const inputData = {
+        element: input,
+        placeholder,
+        label,
+        labelFor,
+        name,
+        id,
+        className,
+        value,
+        isRequired,
+        selector
+      }
+      
+      console.log(`输入框 ${index + 1} 信息:`, {
+        tagName: input.tagName,
+        type: (input as HTMLInputElement).type || 'textarea',
+        value: value || '(空)',
+        placeholder,
+        label: label || '(无标签)',
+        labelFor: labelFor || '(无for属性)',
+        name: name || '(无name)',
+        id: id || '(无id)',
+        isRequired,
+        selector,
+        className: input.className,
+        parentElement: input.parentElement?.className || 'no parent'
+      })
+      
+      // 特别打印label的for属性信息
+      if (labelFor) {
+        console.log(`  📌 Label for属性: "${labelFor}" -> 输入框id: "${id}"`)
+      } else {
+        console.log(`  ⚠️ 未找到label的for属性`)
+      }
+      
+      // 根据是否有值分类
+      if (value === '') {
+        inputInfo.emptyInputs.push(inputData)
+        console.log(`❌ 输入框 ${index + 1} 未填写`)
+      } else {
+        inputInfo.filledInputs.push(inputData)
+        console.log(`✅ 输入框 ${index + 1} 已填写: "${value}"`)
+      }
+    })
+    
+    console.log('📋 输入框检测结果:', {
+      total: inputInfo.totalInputs,
+      empty: inputInfo.emptyInputs.length,
+      filled: inputInfo.filledInputs.length
+    })
+    
+    return inputInfo
+    
+  } catch (error) {
+    console.error('❌ 检测step4输入框失败:', error)
+    return inputInfo
+  }
+}
+
 // 检测页面上的step3特定输入框（zwxm, csd, jwdhCode, email, qzhm）
 function detectStep3Inputs() {
   console.log('🔍 开始检测页面上的step3特定输入框...')
@@ -1033,60 +1273,105 @@ function createFloatingPanelContent(stepsInfo: any) {
               </div>
             </div>
           </div>
-        ` : stepsInfo.currentStep === 3 ? `
-          <div class="step3-section">
-            <div class="section-title">Step3: 表单自动填写</div>
-            <div class="form-fill-section">
-              <div class="form-info">
-                <div class="info-icon">📝</div>
-                <div class="info-content">
-                  <div class="info-title">检测到表单输入框</div>
-                  <div class="info-desc">点击下方按钮自动填写表单数据</div>
-                </div>
-              </div>
-              
-              <div class="form-fields">
-                <div class="field-item">
-                  <label>中文姓名 (zwxm):</label>
-                  <input type="text" id="zwxm-field" value="张三" placeholder="请输入中文姓名" />
-                </div>
-                <div class="field-item">
-                  <label>出生地 (csd):</label>
-                  <input type="text" id="csd-field" value="北京市" placeholder="请输入出生地" />
-                </div>
-                <div class="field-item">
-                  <label>境外电话代码 (jwdhCode):</label>
-                  <input type="text" id="jwdhCode-field" value="+86" placeholder="请输入境外电话代码" />
-                </div>
-                <div class="field-item">
-                  <label>邮箱 (email):</label>
-                  <input type="text" id="email-field" value="zhangsan@example.com" placeholder="请输入邮箱" />
-                </div>
-                <div class="field-item">
-                  <label>签证号码 (qzhm):</label>
-                  <input type="text" id="qzhm-field" value="123456789" placeholder="请输入签证号码" />
-                </div>
-              </div>
-              
-              <div class="action-buttons">
-                <button id="auto-fill-step3-btn" class="auto-fill-btn">
-                  自动填写表单
-                </button>
-                <button id="submit-step3-btn" class="submit-btn">
-                  提交表单
-                </button>
-              </div>
-            </div>
-          </div>
-        ` : `
+         ` : stepsInfo.currentStep === 3 ? `
+           <div class="step3-section">
+             <div class="section-title">Step3: 表单自动填写</div>
+             <div class="form-fill-section">
+               <div class="form-info">
+                 <div class="info-icon">📝</div>
+                 <div class="info-content">
+                   <div class="info-title">检测到表单输入框</div>
+                   <div class="info-desc">点击下方按钮自动填写表单数据</div>
+                 </div>
+               </div>
+               
+               <div class="form-fields">
+                 <div class="field-item">
+                   <label>中文姓名 (zwxm):</label>
+                   <input type="text" id="zwxm-field" value="张三" placeholder="请输入中文姓名" />
+                 </div>
+                 <div class="field-item">
+                   <label>出生地 (csd):</label>
+                   <input type="text" id="csd-field" value="北京市" placeholder="请输入出生地" />
+                 </div>
+                 <div class="field-item">
+                   <label>境外电话代码 (jwdhCode):</label>
+                   <input type="text" id="jwdhCode-field" value="+86" placeholder="请输入境外电话代码" />
+                 </div>
+                 <div class="field-item">
+                   <label>邮箱 (email):</label>
+                   <input type="text" id="email-field" value="zhangsan@example.com" placeholder="请输入邮箱" />
+                 </div>
+                 <div class="field-item">
+                   <label>签证号码 (qzhm):</label>
+                   <input type="text" id="qzhm-field" value="123456789" placeholder="请输入签证号码" />
+                 </div>
+               </div>
+               
+               <div class="action-buttons">
+                 <button id="auto-fill-step3-btn" class="auto-fill-btn">
+                   自动填写表单
+                 </button>
+                 <button id="submit-step3-btn" class="submit-btn">
+                   提交表单
+                 </button>
+               </div>
+             </div>
+           </div>
+         ` : stepsInfo.currentStep === 4 ? `
+           <div class="step4-section">
+             <div class="section-title">Step4: 行程信息填报</div>
+             <div class="form-fill-section">
+               <div class="form-info">
+                 <div class="info-icon">✈️</div>
+                 <div class="info-content">
+                   <div class="info-title">检测到行程信息表单</div>
+                   <div class="info-desc">点击下方按钮自动填写行程信息</div>
+                 </div>
+               </div>
+               
+               <div class="form-fields">
+                 <div class="field-item">
+                   <label>在华住址 (zhzzxzqhdm):</label>
+                   <textarea id="zhzzxzqhdm-field" placeholder="请输入详细地址（如：东长安街6号）">北京市朝阳区东长安街6号</textarea>
+                 </div>
+                 <div class="field-item">
+                   <label>出境航班/车次/船次 (jhcjjtbc):</label>
+                   <input type="text" id="jhcjjtbc-field" value="CA1234" placeholder="出境航班/车次/船次" />
+                 </div>
+                 <div class="field-item">
+                   <label>单位名称 (zfyqdw):</label>
+                   <input type="text" id="zfyqdw-field" value="北京科技有限公司" placeholder="请输入邀请单位名称" />
+                 </div>
+                 <div class="field-item">
+                   <label>单位联系方式 (zfyqlxdh):</label>
+                   <input type="text" id="zfyqlxdh-field" value="010-12345678" placeholder="请输入单位联系方式" />
+                 </div>
+                 <div class="field-item">
+                   <label>邀请人姓名 (zfyqr):</label>
+                   <input type="text" id="zfyqr-field" value="李四" placeholder="请输入邀请人姓名" />
+                 </div>
+               </div>
+               
+               <div class="action-buttons">
+                 <button id="auto-fill-step4-btn" class="auto-fill-btn">
+                   自动填写表单
+                 </button>
+                 <button id="submit-step4-btn" class="submit-btn">
+                   提交表单
+                 </button>
+               </div>
+             </div>
+           </div>
+         ` : `
           <div class="step-info">
             <div class="info-icon">⚠️</div>
             <div class="info-content">
-              <div class="info-title">当前不在第1步、第2步或第3步</div>
-              <div class="info-desc">相关功能仅在第1步、第2步和第3步可用</div>
+              <div class="info-title">当前不在第1步、第2步、第3步或第4步</div>
+              <div class="info-desc">相关功能仅在第1步、第2步、第3步和第4步可用</div>
             </div>
           </div>
-        `}
+         `}
         
         <!-- 底部操作 -->
         <div class="bottom-actions">
@@ -1821,13 +2106,29 @@ function addFloatingPanelEventListeners() {
     })
   }
   
-  // Step3 提交表单按钮
-  const submitStep3Btn = floatingPanel.querySelector('#submit-step3-btn')
-  if (submitStep3Btn) {
-    submitStep3Btn.addEventListener('click', () => {
-      submitStep3Form()
-    })
-  }
+        // Step3 提交表单按钮
+        const submitStep3Btn = floatingPanel.querySelector('#submit-step3-btn')
+        if (submitStep3Btn) {
+          submitStep3Btn.addEventListener('click', () => {
+            submitStep3Form()
+          })
+        }
+        
+        // Step4 自动填写表单按钮
+        const autoFillStep4Btn = floatingPanel.querySelector('#auto-fill-step4-btn')
+        if (autoFillStep4Btn) {
+          autoFillStep4Btn.addEventListener('click', () => {
+            autoFillStep4Form()
+          })
+        }
+        
+        // Step4 提交表单按钮
+        const submitStep4Btn = floatingPanel.querySelector('#submit-step4-btn')
+        if (submitStep4Btn) {
+          submitStep4Btn.addEventListener('click', () => {
+            submitStep4Form()
+          })
+        }
 }
 
 // 切换浮动面板收起/展开状态
@@ -2414,6 +2715,182 @@ function autoFillStep3Form() {
 // Step3 提交表单
 function submitStep3Form() {
   console.log('🚀 开始提交Step3表单...')
+  
+  // 查找提交按钮
+  const submitSelectors = [
+    'button[type="submit"]',
+    'input[type="submit"]',
+    '.el-button--primary',
+    'button:contains("提交")',
+    'button:contains("确定")',
+    'button:contains("下一步")',
+    'button:contains("继续")'
+  ]
+  
+  let submitButton: HTMLElement | null = null
+  
+  for (const selector of submitSelectors) {
+    const buttons = document.querySelectorAll(selector)
+    for (const button of buttons) {
+      const text = button.textContent?.toLowerCase() || ''
+      if (text.includes('提交') || text.includes('确定') || text.includes('下一步') || text.includes('继续')) {
+        submitButton = button as HTMLElement
+        console.log(`✅ 找到提交按钮: ${selector}`)
+        break
+      }
+    }
+    if (submitButton) break
+  }
+  
+  if (submitButton) {
+    console.log('🎯 点击提交按钮...')
+    
+    // 先触发表单验证
+    const form = submitButton.closest('form')
+    if (form) {
+      console.log('📝 触发表单验证...')
+      const submitEvent = new Event('submit', { bubbles: true, cancelable: true })
+      form.dispatchEvent(submitEvent)
+    }
+    
+    // 点击提交按钮
+    submitButton.click()
+    console.log('✅ 提交按钮已点击')
+    showNotification('表单已提交', 'success')
+  } else {
+    console.log('❌ 未找到提交按钮')
+    showNotification('未找到提交按钮', 'warning')
+  }
+}
+
+// Step4 自动填写表单
+function autoFillStep4Form() {
+  console.log('🚀 开始自动填写Step4表单...')
+  
+  // 从插件界面的输入框获取值
+  const getPluginFieldValue = (fieldId: string): string => {
+    const pluginInput = floatingPanel?.querySelector(`#${fieldId}-field`) as HTMLInputElement | HTMLTextAreaElement
+    return pluginInput?.value || ''
+  }
+  
+  const testData = {
+    zhzzxzqhdm: getPluginFieldValue('zhzzxzqhdm') || '北京市朝阳区东长安街6号',
+    jhcjjtbc: getPluginFieldValue('jhcjjtbc') || 'CA1234',
+    zfyqdw: getPluginFieldValue('zfyqdw') || '北京科技有限公司',
+    zfyqlxdh: getPluginFieldValue('zfyqlxdh') || '010-12345678',
+    zfyqr: getPluginFieldValue('zfyqr') || '李四'
+  }
+  
+  console.log('📝 准备填写的Step4表单数据:', testData)
+  
+  let filledCount = 0
+  
+  // 特殊处理每个字段的查找逻辑
+  Object.entries(testData).forEach(([fieldId, value]) => {
+    console.log(`🔍 查找字段 ${fieldId}...`)
+    
+    let input: HTMLInputElement | HTMLTextAreaElement | null = null
+    
+    if (fieldId === 'zhzzxzqhdm') {
+      // 在华住址 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(1) > div.el-form-item.no-label.is-required.el-form-item--middle > div > div > textarea") as HTMLTextAreaElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        input = document.querySelector('textarea[placeholder*="详细地址"]') as HTMLTextAreaElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    } else if (fieldId === 'jhcjjtbc') {
+      // 出境航班/车次/船次 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(2) > div:nth-child(6) > div > div > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        input = document.querySelector('input[placeholder*="出境航班"]') as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    } else if (fieldId === 'zfyqdw') {
+      // 单位名称 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(2) > div:nth-child(2) > div:nth-child(2) > div > div.el-input.el-input--middle > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        input = document.querySelector('input[placeholder*="邀请单位名称"]') as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    } else if (fieldId === 'zfyqlxdh') {
+      // 单位联系方式 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(2) > div:nth-child(2) > div:nth-child(4) > div > div.el-input.el-input--middle > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        input = document.querySelector('input[placeholder*="单位联系方式"]') as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    } else if (fieldId === 'zfyqr') {
+      // 邀请人姓名 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > form > div > div:nth-child(2) > div:nth-child(2) > div:nth-child(3) > div > div > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        input = document.querySelector('input[placeholder*="邀请人姓名"]') as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    }
+    
+    if (input) {
+      // 填写值
+      input.value = value
+      
+      // 触发各种事件确保页面正确处理
+      const events = ['input', 'change', 'blur', 'keyup']
+      events.forEach(eventType => {
+        const event = new Event(eventType, { bubbles: true, cancelable: true })
+        input.dispatchEvent(event)
+      })
+      
+      // 触发Vue的v-model更新
+      const vueEvent = new CustomEvent('input', { 
+        bubbles: true, 
+        cancelable: true,
+        detail: { value: value }
+      })
+      input.dispatchEvent(vueEvent)
+      
+      console.log(`✅ 字段 ${fieldId} 已填写: ${value}`)
+      filledCount++
+    } else {
+      console.log(`❌ 未找到字段 ${fieldId}`)
+    }
+  })
+  
+  if (filledCount > 0) {
+    showNotification(`已自动填写 ${filledCount} 个字段`, 'success')
+    console.log(`🎉 Step4自动填写完成，共填写 ${filledCount} 个字段`)
+  } else {
+    showNotification('未找到可填写的字段', 'warning')
+    console.log('❌ 未找到任何可填写的字段')
+  }
+}
+
+// Step4 提交表单
+function submitStep4Form() {
+  console.log('🚀 开始提交Step4表单...')
   
   // 查找提交按钮
   const submitSelectors = [
@@ -3091,23 +3568,41 @@ function init() {
           }
         }
         
-        // 检测Step3输入框变化
-        const step3InputInfo = detectStep3Inputs()
-        if (step3InputInfo.found) {
-          console.log('🔄 Step3输入框状态变化:', {
-            total: step3InputInfo.totalInputs,
-            empty: step3InputInfo.emptyInputs.length,
-            filled: step3InputInfo.filledInputs.length
-          })
-          
-          // 如果检测到未填写的输入框，显示通知
-          if (step3InputInfo.emptyInputs.length > 0) {
-            console.log('⚠️ 发现未填写的Step3输入框:', step3InputInfo.emptyInputs.map(input => ({
-              label: input.label || input.placeholder || '未命名输入框',
-              isRequired: input.isRequired
-            })))
-          }
-        }
+         // 检测Step3输入框变化
+         const step3InputInfo = detectStep3Inputs()
+         if (step3InputInfo.found) {
+           console.log('🔄 Step3输入框状态变化:', {
+             total: step3InputInfo.totalInputs,
+             empty: step3InputInfo.emptyInputs.length,
+             filled: step3InputInfo.filledInputs.length
+           })
+           
+           // 如果检测到未填写的输入框，显示通知
+           if (step3InputInfo.emptyInputs.length > 0) {
+             console.log('⚠️ 发现未填写的Step3输入框:', step3InputInfo.emptyInputs.map(input => ({
+               label: input.label || input.placeholder || '未命名输入框',
+               isRequired: input.isRequired
+             })))
+           }
+         }
+         
+         // 检测Step4输入框变化
+         const step4InputInfo = detectStep4Inputs()
+         if (step4InputInfo.found) {
+           console.log('🔄 Step4输入框状态变化:', {
+             total: step4InputInfo.totalInputs,
+             empty: step4InputInfo.emptyInputs.length,
+             filled: step4InputInfo.filledInputs.length
+           })
+           
+           // 如果检测到未填写的输入框，显示通知
+           if (step4InputInfo.emptyInputs.length > 0) {
+             console.log('⚠️ 发现未填写的Step4输入框:', step4InputInfo.emptyInputs.map(input => ({
+               label: input.label || input.placeholder || '未命名输入框',
+               isRequired: input.isRequired
+             })))
+           }
+         }
       }
     })
   })
