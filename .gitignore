@@ -9,9 +9,5 @@ dist
 .env.test
 .env.production 
 chrome-extension.zip
-chrome-extension/background.js
-chrome-extension/content.js
-chrome-extension/manifest.json
-chrome-extension/popup.css
-chrome-extension/popup.js
-chrome-extension/src/popup/index.html
+src/content/content.ts
+chrome-extension

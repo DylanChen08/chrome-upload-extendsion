@@ -81,6 +81,133 @@
             </el-card>
           </div>
           
+          <!-- Step2: 输入框检测功能 -->
+          <div v-if="stepsInfo.found && stepsInfo.currentStep === 2" class="step2-section">
+            <el-card class="step2-card">
+              <template #header>
+                <div class="step2-header">
+                  <div class="step2-title">
+                    <span>Step2: 输入框检测</span>
+                    <el-tag type="warning" size="small" class="live-indicator">
+                      🔴 实时监控
+                    </el-tag>
+                  </div>
+                  <el-button 
+                    type="primary" 
+                    size="small" 
+                    @click="() => detectInputs(true)"
+                    :loading="false"
+                  >
+                    刷新检测
+                  </el-button>
+                </div>
+              </template>
+              
+              <div class="step2-content">
+                <div v-if="!inputInfo.found" class="no-inputs">
+                  <el-empty description="未检测到el-input输入框" />
+                </div>
+                
+                <div v-else class="inputs-info">
+                  <!-- 统计信息 -->
+                  <div class="inputs-stats">
+                    <el-row :gutter="20">
+                      <el-col :span="8">
+                        <el-statistic title="总输入框" :value="inputInfo.totalInputs" />
+                      </el-col>
+                      <el-col :span="8">
+                        <el-statistic title="已填写" :value="inputInfo.filledInputs.length" />
+                      </el-col>
+                      <el-col :span="8">
+                        <el-statistic title="未填写" :value="inputInfo.emptyInputs.length" />
+                      </el-col>
+                    </el-row>
+                  </div>
+                  
+                  <!-- 未填写的输入框列表 -->
+                  <div v-if="inputInfo.emptyInputs.length > 0" class="empty-inputs">
+                    <h4>⚠️ 未填写的输入框 ({{ inputInfo.emptyInputs.length }} 个)</h4>
+                    <el-scrollbar height="200px">
+                      <div class="input-list">
+                        <div 
+                          v-for="(input, index) in inputInfo.emptyInputs" 
+                          :key="index"
+                          class="input-item empty"
+                        >
+                          <div class="input-info">
+                            <div class="input-label">
+                              {{ input.label || input.placeholder || '未命名输入框' }}
+                              <el-tag v-if="input.isRequired" type="danger" size="small">必填</el-tag>
+                            </div>
+                            <div class="input-details">
+                              <span v-if="input.name">name: {{ input.name }}</span>
+                              <span v-if="input.id">id: {{ input.id }}</span>
+                              <span v-if="input.labelFor">for: {{ input.labelFor }}</span>
+                              <span v-if="input.placeholder">placeholder: {{ input.placeholder }}</span>
+                            </div>
+                            <div class="input-selector">
+                              <el-text type="info" size="small">{{ input.selector }}</el-text>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </el-scrollbar>
+                  </div>
+                  
+                  <!-- 已填写的输入框列表 -->
+                  <div v-if="inputInfo.filledInputs.length > 0" class="filled-inputs">
+                    <h4>✅ 已填写的输入框 ({{ inputInfo.filledInputs.length }} 个)</h4>
+                    <el-scrollbar height="200px">
+                      <div class="input-list">
+                        <div 
+                          v-for="(input, index) in inputInfo.filledInputs" 
+                          :key="index"
+                          class="input-item filled"
+                        >
+                          <div class="input-info">
+                            <div class="input-label">
+                              {{ input.label || input.placeholder || '未命名输入框' }}
+                              <el-tag v-if="input.isRequired" type="success" size="small">必填</el-tag>
+                            </div>
+                            <div class="input-value">
+                              <el-text type="success">{{ input.value }}</el-text>
+                            </div>
+                            <div class="input-details">
+                              <span v-if="input.name">name: {{ input.name }}</span>
+                              <span v-if="input.id">id: {{ input.id }}</span>
+                              <span v-if="input.labelFor">for: {{ input.labelFor }}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </el-scrollbar>
+                  </div>
+                  
+                  <!-- 全部填写完成提示 -->
+                  <div v-if="inputInfo.emptyInputs.length === 0 && inputInfo.filledInputs.length > 0" class="all-filled">
+                    <el-alert
+                      title="🎉 所有输入框已填写完成！"
+                      type="success"
+                      :closable="false"
+                      show-icon
+                    />
+                  </div>
+                </div>
+              </div>
+            </el-card>
+          </div>
+          
+          <!-- 非第二步时显示提示信息 -->
+          <div v-else-if="stepsInfo.found && stepsInfo.currentStep !== 2" class="step-info">
+            <el-alert
+              title="当前不在第二步"
+              :description="`当前在第 ${stepsInfo.currentStep} 步：${stepsInfo.currentStepTitle}，输入框检测功能仅在第二步可用`"
+              type="info"
+              :closable="false"
+              show-icon
+            />
+          </div>
+          
           <!-- Base64功能只在第一步显示 -->
           <div v-if="stepsInfo.found && stepsInfo.currentStep === 1" class="base64-section">
             <el-form label-width="100px">
@@ -227,6 +354,36 @@ const stepsInfo = ref({
   currentStepTitle: '',
   isActive: false,
   isFinished: false
+})
+
+// 输入框信息 (Step2)
+const inputInfo = ref({
+  found: false,
+  totalInputs: 0,
+  emptyInputs: [] as Array<{
+    element: HTMLElement,
+    placeholder: string,
+    label: string,
+    labelFor: string,
+    name: string,
+    id: string,
+    className: string,
+    value: string,
+    isRequired: boolean,
+    selector: string
+  }>,
+  filledInputs: [] as Array<{
+    element: HTMLElement,
+    placeholder: string,
+    label: string,
+    labelFor: string,
+    name: string,
+    id: string,
+    className: string,
+    value: string,
+    isRequired: boolean,
+    selector: string
+  }>
 })
 
 // 检查是否在目标页面
@@ -442,7 +599,7 @@ const detectSteps = async (showMessage = false) => {
         }
       } else {
         if (showMessage) {
-          ElMessage.error('无法获取当前标签页')
+ElMessage.error('无法获取当前标签页')
         }
       }
     })
@@ -450,6 +607,61 @@ const detectSteps = async (showMessage = false) => {
     console.error('❌ 检测步骤失败:', error)
     if (showMessage) {
       ElMessage.error('检测步骤失败: ' + error.message)
+    }
+  }
+}
+
+// 检测页面输入框 (Step2)
+const detectInputs = async (showMessage = false) => {
+  console.log('🔍 开始检测页面输入框 (Step2)...')
+  
+  try {
+    chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
+      if (tabs[0]?.id) {
+        try {
+          const response = await chrome.tabs.sendMessage(tabs[0].id, { action: 'detectInputs' })
+          console.log('✅ 收到输入框检测响应:', response)
+          
+          if (response && response.success && response.inputInfo) {
+            inputInfo.value = response.inputInfo
+            console.log('📋 输入框信息已更新:', inputInfo.value)
+            
+            if (showMessage) {
+              if (inputInfo.value.found) {
+                const emptyCount = inputInfo.value.emptyInputs.length
+                const filledCount = inputInfo.value.filledInputs.length
+                const totalCount = inputInfo.value.totalInputs
+                
+                if (emptyCount > 0) {
+                  ElMessage.warning(`检测到 ${totalCount} 个输入框，其中 ${emptyCount} 个未填写`)
+                } else {
+                  ElMessage.success(`检测到 ${totalCount} 个输入框，全部已填写`)
+                }
+              } else {
+                ElMessage.warning('未检测到el-input输入框')
+              }
+            }
+          } else {
+            if (showMessage) {
+              ElMessage.error('检测输入框失败: ' + (response?.error || '未知错误'))
+            }
+          }
+        } catch (error) {
+          console.error('❌ 检测输入框失败:', error)
+          if (showMessage) {
+            ElMessage.error('检测输入框失败: ' + error.message)
+          }
+        }
+      } else {
+        if (showMessage) {
+          ElMessage.error('无法获取当前标签页')
+        }
+      }
+    })
+  } catch (error: any) {
+    console.error('❌ 检测输入框失败:', error)
+    if (showMessage) {
+      ElMessage.error('检测输入框失败: ' + error.message)
     }
   }
 }
@@ -892,6 +1104,150 @@ onMounted(() => {
 }
 
 .step-info .el-alert {
+  margin-bottom: 0;
+}
+
+/* Step2 输入框检测样式 */
+.step2-section {
+  margin-bottom: 16px;
+}
+
+.step2-card {
+  border: 1px solid #e4e7ed;
+}
+
+.step2-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.step2-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.step2-content {
+  padding: 0;
+}
+
+.no-inputs {
+  text-align: center;
+  padding: 20px;
+}
+
+.inputs-info {
+  padding: 0;
+}
+
+.inputs-stats {
+  margin-bottom: 20px;
+  padding: 16px;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+
+.inputs-stats .el-statistic {
+  text-align: center;
+}
+
+.empty-inputs,
+.filled-inputs {
+  margin-bottom: 16px;
+}
+
+.empty-inputs h4,
+.filled-inputs h4 {
+  margin: 0 0 12px 0;
+  color: #303133;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.input-list {
+  padding: 0;
+}
+
+.input-item {
+  padding: 12px;
+  margin-bottom: 8px;
+  border: 1px solid #e4e7ed;
+  border-radius: 6px;
+  background: #fff;
+  transition: all 0.2s;
+}
+
+.input-item.empty {
+  border-left: 4px solid #f56c6c;
+  background: #fef0f0;
+}
+
+.input-item.filled {
+  border-left: 4px solid #67c23a;
+  background: #f0f9ff;
+}
+
+.input-item:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.input-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.input-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #303133;
+  font-size: 14px;
+}
+
+.input-value {
+  margin: 4px 0;
+  padding: 4px 8px;
+  background: #e8f5e8;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.input-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: #909399;
+}
+
+.input-details span {
+  background: #f4f4f5;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.input-selector {
+  margin-top: 4px;
+  padding: 4px 8px;
+  background: #f4f4f5;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 11px;
+  color: #909399;
+  word-break: break-all;
+}
+
+.all-filled {
+  margin-top: 16px;
+}
+
+.all-filled .el-alert {
   margin-bottom: 0;
 }
 </style>
