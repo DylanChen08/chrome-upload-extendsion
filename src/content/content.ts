@@ -334,6 +334,278 @@ function debugElInputs() {
 // 将调试函数暴露到全局，方便在控制台调用
 ;(window as any).debugElInputs = debugElInputs
 
+// 检测页面上的step5特定输入框（idNumber, ywx, ywm, zwxm, csd, jwdhCode, email）
+function detectStep5Inputs() {
+  console.log('🔍 开始检测页面上的step5特定输入框...')
+  
+  const inputInfo = {
+    found: false,
+    totalInputs: 0,
+    emptyInputs: [] as Array<{
+      element: HTMLElement,
+      placeholder: string,
+      label: string,
+      labelFor: string,
+      name: string,
+      id: string,
+      className: string,
+      value: string,
+      isRequired: boolean,
+      selector: string
+    }>,
+    filledInputs: [] as Array<{
+      element: HTMLElement,
+      placeholder: string,
+      label: string,
+      labelFor: string,
+      name: string,
+      id: string,
+      className: string,
+      value: string,
+      isRequired: boolean,
+      selector: string
+    }>
+  }
+  
+  try {
+    // 特殊处理每个目标字段的查找
+    const targetInputs: HTMLElement[] = []
+    const fieldMappings: Array<{id: string, name: string, input: HTMLElement | null}> = []
+    
+    // 查找idNumber (证件号码)
+    let idNumberInput = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(1) > div.el-form-item.is-error.is-required.el-form-item--middle > div > div.el-input.el-input--middle > input") as HTMLInputElement
+    if (idNumberInput) {
+      targetInputs.push(idNumberInput)
+      fieldMappings.push({id: 'idNumber', name: '证件号码', input: idNumberInput})
+      console.log('✅ 找到idNumber字段')
+    } else {
+      // 备用查找方法
+      idNumberInput = document.querySelector('input[placeholder*="证件号码"]') as HTMLInputElement
+      if (idNumberInput) {
+        targetInputs.push(idNumberInput)
+        fieldMappings.push({id: 'idNumber', name: '证件号码', input: idNumberInput})
+        console.log('✅ 通过备用方法找到idNumber字段')
+      }
+    }
+    
+    // 查找ywx (英文姓)
+    let ywxInput = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(1) > div:nth-child(4) > div > div.el-input.el-input--middle > input") as HTMLInputElement
+    if (ywxInput) {
+      targetInputs.push(ywxInput)
+      fieldMappings.push({id: 'ywx', name: '英文姓', input: ywxInput})
+      console.log('✅ 找到ywx字段')
+    } else {
+      // 备用查找方法
+      ywxInput = document.querySelector('input[placeholder*="英文姓"]') as HTMLInputElement
+      if (ywxInput) {
+        targetInputs.push(ywxInput)
+        fieldMappings.push({id: 'ywx', name: '英文姓', input: ywxInput})
+        console.log('✅ 通过备用方法找到ywx字段')
+      }
+    }
+    
+    // 查找ywm (英文名)
+    let ywmInput = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(1) > div:nth-child(5) > div > div > input") as HTMLInputElement
+    if (ywmInput) {
+      targetInputs.push(ywmInput)
+      fieldMappings.push({id: 'ywm', name: '英文名', input: ywmInput})
+      console.log('✅ 找到ywm字段')
+    } else {
+      // 备用查找方法
+      ywmInput = document.querySelector('input[placeholder*="英文名"]') as HTMLInputElement
+      if (ywmInput) {
+        targetInputs.push(ywmInput)
+        fieldMappings.push({id: 'ywm', name: '英文名', input: ywmInput})
+        console.log('✅ 通过备用方法找到ywm字段')
+      }
+    }
+    
+    // 查找zwxm (中文姓名)
+    let zwxmInput = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(1) > div:nth-child(6) > div > div > input") as HTMLInputElement
+    if (zwxmInput) {
+      targetInputs.push(zwxmInput)
+      fieldMappings.push({id: 'zwxm', name: '中文姓名', input: zwxmInput})
+      console.log('✅ 找到zwxm字段')
+    } else {
+      // 备用查找方法
+      zwxmInput = document.querySelector('input[placeholder*="中文姓名"]') as HTMLInputElement
+      if (zwxmInput) {
+        targetInputs.push(zwxmInput)
+        fieldMappings.push({id: 'zwxm', name: '中文姓名', input: zwxmInput})
+        console.log('✅ 通过备用方法找到zwxm字段')
+      }
+    }
+    
+    // 查找csd (出生地)
+    let csdInput = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(2) > div.el-form-item.no-label.is-success.el-form-item--middle > div > div > input") as HTMLInputElement
+    if (csdInput) {
+      targetInputs.push(csdInput)
+      fieldMappings.push({id: 'csd', name: '出生地', input: csdInput})
+      console.log('✅ 找到csd字段')
+    } else {
+      // 备用查找方法
+      csdInput = document.querySelector('input[placeholder*="请输入城市"]') as HTMLInputElement
+      if (csdInput) {
+        targetInputs.push(csdInput)
+        fieldMappings.push({id: 'csd', name: '出生地', input: csdInput})
+        console.log('✅ 通过备用方法找到csd字段')
+      }
+    }
+    
+    // 查找jwdhCode (联系电话)
+    let jwdhCodeInput = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(2) > div.el-form-item.no-label.is-error.is-required.el-form-item--middle > div > div.el-input.el-input--middle > input") as HTMLInputElement
+    if (jwdhCodeInput) {
+      targetInputs.push(jwdhCodeInput)
+      fieldMappings.push({id: 'jwdhCode', name: '联系电话', input: jwdhCodeInput})
+      console.log('✅ 找到jwdhCode字段')
+    } else {
+      // 备用查找方法
+      jwdhCodeInput = document.querySelector('input[placeholder*="请输入"]') as HTMLInputElement
+      if (jwdhCodeInput) {
+        targetInputs.push(jwdhCodeInput)
+        fieldMappings.push({id: 'jwdhCode', name: '联系电话', input: jwdhCodeInput})
+        console.log('✅ 通过备用方法找到jwdhCode字段')
+      }
+    }
+    
+    // 查找email (电子邮箱)
+    let emailInput = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(2) > div:nth-child(8) > div > div > input") as HTMLInputElement
+    if (emailInput) {
+      targetInputs.push(emailInput)
+      fieldMappings.push({id: 'email', name: '电子邮箱', input: emailInput})
+      console.log('✅ 找到email字段')
+    } else {
+      // 备用查找方法
+      emailInput = document.querySelector('input[placeholder*="电子邮箱"]') as HTMLInputElement
+      if (emailInput) {
+        targetInputs.push(emailInput)
+        fieldMappings.push({id: 'email', name: '电子邮箱', input: emailInput})
+        console.log('✅ 通过备用方法找到email字段')
+      }
+    }
+    
+    console.log('🎯 匹配目标字段的输入框数量:', targetInputs.length)
+    console.log('🎯 找到的字段:', fieldMappings.map(f => f.name))
+    
+    if (targetInputs.length === 0) {
+      console.log('❌ 未找到匹配目标字段的输入框')
+      return inputInfo
+    }
+    
+    inputInfo.found = true
+    inputInfo.totalInputs = targetInputs.length
+    
+    // 分析每个匹配的输入框
+    targetInputs.forEach((input, index) => {
+      console.log(`🔍 分析输入框 ${index + 1}:`, input)
+      
+      // 获取输入框的值
+      let value = ''
+      if (input.tagName.toLowerCase() === 'input') {
+        value = (input as HTMLInputElement).value?.trim() || ''
+      } else if (input.tagName.toLowerCase() === 'textarea') {
+        value = (input as HTMLTextAreaElement).value?.trim() || ''
+      }
+      
+      // 获取占位符文本
+      const placeholder = (input as HTMLInputElement | HTMLTextAreaElement).placeholder || ''
+      
+      // 获取字段映射信息
+      const fieldMapping = fieldMappings.find(f => f.input === input)
+      const fieldId = fieldMapping?.id || ''
+      const fieldName = fieldMapping?.name || ''
+      
+      // 获取标签文本和for属性
+      let label = fieldName
+      let labelFor = fieldId
+      
+      // 尝试从DOM中获取更准确的label信息
+      const formItem = input.closest('.el-form-item')
+      if (formItem) {
+        const labelElement = formItem.querySelector('.el-form-item__label') as HTMLElement
+        if (labelElement) {
+          label = labelElement.textContent?.trim() || fieldName
+          labelFor = labelElement.getAttribute('for') || fieldId
+        }
+      }
+      
+      // 获取name属性
+      const name = (input as HTMLInputElement).name || ''
+      
+      // 获取id属性
+      const id = input.id || fieldId
+      
+      // 获取class名称
+      const className = input.className || ''
+      
+      // 检查是否必填
+      const isRequired = input.hasAttribute('required') || 
+                        input.getAttribute('aria-required') === 'true' ||
+                        input.closest('.el-form-item')?.classList.contains('is-required') ||
+                        false
+      
+      // 生成唯一选择器
+      const selector = generateUniqueSelector(input)
+      
+      const inputData = {
+        element: input,
+        placeholder,
+        label,
+        labelFor,
+        name,
+        id,
+        className,
+        value,
+        isRequired,
+        selector
+      }
+      
+      console.log(`输入框 ${index + 1} 信息:`, {
+        tagName: input.tagName,
+        type: (input as HTMLInputElement).type || 'textarea',
+        value: value || '(空)',
+        placeholder,
+        label: label || '(无标签)',
+        labelFor: labelFor || '(无for属性)',
+        name: name || '(无name)',
+        id: id || '(无id)',
+        isRequired,
+        selector,
+        className: input.className,
+        parentElement: input.parentElement?.className || 'no parent'
+      })
+      
+      // 特别打印label的for属性信息
+      if (labelFor) {
+        console.log(`  📌 Label for属性: "${labelFor}" -> 输入框id: "${id}"`)
+      } else {
+        console.log(`  ⚠️ 未找到label的for属性`)
+      }
+      
+      // 根据是否有值分类
+      if (value === '') {
+        inputInfo.emptyInputs.push(inputData)
+        console.log(`❌ 输入框 ${index + 1} 未填写`)
+      } else {
+        inputInfo.filledInputs.push(inputData)
+        console.log(`✅ 输入框 ${index + 1} 已填写: "${value}"`)
+      }
+    })
+    
+    console.log('📋 输入框检测结果:', {
+      total: inputInfo.totalInputs,
+      empty: inputInfo.emptyInputs.length,
+      filled: inputInfo.filledInputs.length
+    })
+    
+    return inputInfo
+    
+  } catch (error) {
+    console.error('❌ 检测step5输入框失败:', error)
+    return inputInfo
+  }
+}
+
 // 检测页面上的step4特定输入框（zhzzxzqhdm, jhcjjtbc, zfyqdw, zfyqlxdh, zfyqr）
 function detectStep4Inputs() {
   console.log('🔍 开始检测页面上的step4特定输入框...')
@@ -1363,12 +1635,80 @@ function createFloatingPanelContent(stepsInfo: any) {
                </div>
              </div>
            </div>
+         ` : stepsInfo.currentStep === 5 ? `
+           <div class="step5-section">
+             <div class="section-title">Step5: 同行人信息填报</div>
+             <div class="form-fill-section">
+               <div class="form-info">
+                 <div class="info-icon">👥</div>
+                 <div class="info-content">
+                   <div class="info-title">检测到同行人管理表单</div>
+                   <div class="info-desc">点击下方按钮自动填写同行人信息</div>
+                 </div>
+               </div>
+               
+               <div class="form-fields">
+                 <div class="field-item">
+                   <label>上传证件资料页:</label>
+                   <div class="upload-section">
+                     <input type="file" id="step5-file-input" accept="image/*" style="display: none;" />
+                     <button id="step5-upload-btn" class="upload-btn">选择图片</button>
+                     <div id="step5-image-preview" class="image-preview" style="display: none;">
+                       <img id="step5-preview-img" src="" alt="预览图片" style="max-width: 200px; max-height: 150px; object-fit: contain;" />
+                       <button id="step5-remove-image" class="remove-image-btn">×</button>
+                     </div>
+                     <div id="step5-base64-display" class="base64-display" style="display: none;">
+                       <label>Base64编码:</label>
+                       <textarea id="step5-base64-text" readonly></textarea>
+                     </div>
+                   </div>
+                 </div>
+                 <div class="field-item">
+                   <label>证件号码 (idNumber):</label>
+                   <input type="text" id="idNumber-field" value="E12345678" placeholder="证件号码" />
+                 </div>
+                 <div class="field-item">
+                   <label>英文姓 (ywx):</label>
+                   <input type="text" id="ywx-field" value="Smith" placeholder="英文姓" />
+                 </div>
+                 <div class="field-item">
+                   <label>英文名 (ywm):</label>
+                   <input type="text" id="ywm-field" value="John" placeholder="英文名" />
+                 </div>
+                 <div class="field-item">
+                   <label>中文姓名 (zwxm):</label>
+                   <input type="text" id="zwxm-field" value="张三" placeholder="中文姓名" />
+                 </div>
+                 <div class="field-item">
+                   <label>出生地 (csd):</label>
+                   <input type="text" id="csd-field" value="北京市" placeholder="请输入城市" />
+                 </div>
+                 <div class="field-item">
+                   <label>联系电话 (jwdhCode):</label>
+                   <input type="text" id="jwdhCode-field" value="+86" placeholder="请输入" />
+                 </div>
+                 <div class="field-item">
+                   <label>电子邮箱 (email):</label>
+                   <input type="text" id="email-field" value="zhangsan@example.com" placeholder="电子邮箱" />
+                 </div>
+               </div>
+               
+               <div class="action-buttons">
+                 <button id="auto-fill-step5-btn" class="auto-fill-btn">
+                   自动填写表单
+                 </button>
+                 <button id="submit-step5-btn" class="submit-btn">
+                   提交表单
+                 </button>
+               </div>
+             </div>
+           </div>
          ` : `
           <div class="step-info">
             <div class="info-icon">⚠️</div>
             <div class="info-content">
-              <div class="info-title">当前不在第1步、第2步、第3步或第4步</div>
-              <div class="info-desc">相关功能仅在第1步、第2步、第3步和第4步可用</div>
+              <div class="info-title">当前不在第1步、第2步、第3步、第4步或第5步</div>
+              <div class="info-desc">相关功能仅在第1步、第2步、第3步、第4步和第5步可用</div>
             </div>
           </div>
          `}
@@ -2127,6 +2467,52 @@ function addFloatingPanelEventListeners() {
         if (submitStep4Btn) {
           submitStep4Btn.addEventListener('click', () => {
             submitStep4Form()
+          })
+        }
+        
+        // Step5 自动填写表单按钮
+        const autoFillStep5Btn = floatingPanel.querySelector('#auto-fill-step5-btn')
+        if (autoFillStep5Btn) {
+          autoFillStep5Btn.addEventListener('click', () => {
+            autoFillStep5Form()
+          })
+        }
+        
+        // Step5 提交表单按钮
+        const submitStep5Btn = floatingPanel.querySelector('#submit-step5-btn')
+        if (submitStep5Btn) {
+          submitStep5Btn.addEventListener('click', () => {
+            submitStep5Form()
+          })
+        }
+        
+        // Step5 图片上传相关事件
+        const step5FileInput = floatingPanel.querySelector('#step5-file-input') as HTMLInputElement
+        const step5UploadBtn = floatingPanel.querySelector('#step5-upload-btn')
+        const step5ImagePreview = floatingPanel.querySelector('#step5-image-preview')
+        const step5PreviewImg = floatingPanel.querySelector('#step5-preview-img') as HTMLImageElement
+        const step5RemoveImageBtn = floatingPanel.querySelector('#step5-remove-image')
+        const step5Base64Display = floatingPanel.querySelector('#step5-base64-display')
+        const step5Base64Text = floatingPanel.querySelector('#step5-base64-text') as HTMLTextAreaElement
+        
+        if (step5UploadBtn && step5FileInput) {
+          step5UploadBtn.addEventListener('click', () => {
+            step5FileInput.click()
+          })
+        }
+        
+        if (step5FileInput) {
+          step5FileInput.addEventListener('change', (e) => {
+            const file = (e.target as HTMLInputElement).files?.[0]
+            if (file) {
+              handleStep5ImageUpload(file, step5PreviewImg, step5ImagePreview, step5Base64Display, step5Base64Text)
+            }
+          })
+        }
+        
+        if (step5RemoveImageBtn) {
+          step5RemoveImageBtn.addEventListener('click', () => {
+            removeStep5Image(step5FileInput, step5ImagePreview, step5Base64Display, step5PreviewImg, step5Base64Text)
           })
         }
 }
@@ -2939,6 +3325,290 @@ function submitStep4Form() {
   }
 }
 
+// Step5 自动填写表单
+function autoFillStep5Form() {
+  console.log('🚀 开始自动填写Step5表单...')
+  
+  // 从插件界面的输入框获取值
+  const getPluginFieldValue = (fieldId: string): string => {
+    const pluginInput = floatingPanel?.querySelector(`#${fieldId}-field`) as HTMLInputElement | HTMLTextAreaElement
+    return pluginInput?.value || ''
+  }
+  
+  const testData = {
+    idNumber: getPluginFieldValue('idNumber') || 'E12345678',
+    ywx: getPluginFieldValue('ywx') || 'Smith',
+    ywm: getPluginFieldValue('ywm') || 'John',
+    zwxm: getPluginFieldValue('zwxm') || '张三',
+    csd: getPluginFieldValue('csd') || '北京市',
+    jwdhCode: getPluginFieldValue('jwdhCode') || '+86',
+    email: getPluginFieldValue('email') || 'zhangsan@example.com'
+  }
+  
+  console.log('📝 准备填写的Step5表单数据:', testData)
+  
+  let filledCount = 0
+  
+  // 特殊处理每个字段的查找逻辑
+  Object.entries(testData).forEach(([fieldId, value]) => {
+    console.log(`🔍 查找字段 ${fieldId}...`)
+    
+    let input: HTMLInputElement | HTMLTextAreaElement | null = null
+    
+    if (fieldId === 'idNumber') {
+      // 证件号码 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(1) > div.el-form-item.is-error.is-required.el-form-item--middle > div > div.el-input.el-input--middle > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        input = document.querySelector('input[placeholder*="证件号码"]') as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    } else if (fieldId === 'ywx') {
+      // 英文姓 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(1) > div:nth-child(4) > div > div.el-input.el-input--middle > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        input = document.querySelector('input[placeholder*="英文姓"]') as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    } else if (fieldId === 'ywm') {
+      // 英文名 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(1) > div:nth-child(5) > div > div > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        input = document.querySelector('input[placeholder*="英文名"]') as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    } else if (fieldId === 'zwxm') {
+      // 中文姓名 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(1) > div:nth-child(6) > div > div > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        input = document.querySelector('input[placeholder*="中文姓名"]') as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    } else if (fieldId === 'csd') {
+      // 出生地 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(2) > div.el-form-item.no-label.is-success.el-form-item--middle > div > div > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        input = document.querySelector('input[placeholder*="请输入城市"]') as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    } else if (fieldId === 'jwdhCode') {
+      // 联系电话 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(2) > div.el-form-item.no-label.is-error.is-required.el-form-item--middle > div > div.el-input.el-input--middle > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        input = document.querySelector('input[placeholder*="请输入"]') as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    } else if (fieldId === 'email') {
+      // 电子邮箱 - 使用特定选择器
+      input = document.querySelector("#app > div > div.main > div > div.form-content > div:nth-child(1) > div.el-drawer__wrapper > div > div > section > div > form > div > div:nth-child(2) > div:nth-child(8) > div > div > input") as HTMLInputElement
+      if (input) {
+        console.log(`✅ 通过特定选择器找到字段 ${fieldId}`)
+      } else {
+        // 备用查找方法
+        input = document.querySelector('input[placeholder*="电子邮箱"]') as HTMLInputElement
+        if (input) {
+          console.log(`✅ 通过备用方法找到字段 ${fieldId}`)
+        }
+      }
+    }
+    
+    if (input) {
+      // 填写值
+      input.value = value
+      
+      // 触发各种事件确保页面正确处理
+      const events = ['input', 'change', 'blur', 'keyup']
+      events.forEach(eventType => {
+        const event = new Event(eventType, { bubbles: true, cancelable: true })
+        input.dispatchEvent(event)
+      })
+      
+      // 触发Vue的v-model更新
+      const vueEvent = new CustomEvent('input', { 
+        bubbles: true, 
+        cancelable: true,
+        detail: { value: value }
+      })
+      input.dispatchEvent(vueEvent)
+      
+      console.log(`✅ 字段 ${fieldId} 已填写: ${value}`)
+      filledCount++
+    } else {
+      console.log(`❌ 未找到字段 ${fieldId}`)
+    }
+  })
+  
+  if (filledCount > 0) {
+    showNotification(`已自动填写 ${filledCount} 个字段`, 'success')
+    console.log(`🎉 Step5自动填写完成，共填写 ${filledCount} 个字段`)
+  } else {
+    showNotification('未找到可填写的字段', 'warning')
+    console.log('❌ 未找到任何可填写的字段')
+  }
+}
+
+// Step5 提交表单
+function submitStep5Form() {
+  console.log('🚀 开始提交Step5表单...')
+  
+  // 查找提交按钮
+  const submitSelectors = [
+    'button[type="submit"]',
+    'input[type="submit"]',
+    '.el-button--primary',
+    'button:contains("提交")',
+    'button:contains("确定")',
+    'button:contains("下一步")',
+    'button:contains("继续")'
+  ]
+  
+  let submitButton: HTMLElement | null = null
+  
+  for (const selector of submitSelectors) {
+    const buttons = document.querySelectorAll(selector)
+    for (const button of buttons) {
+      const text = button.textContent?.toLowerCase() || ''
+      if (text.includes('提交') || text.includes('确定') || text.includes('下一步') || text.includes('继续')) {
+        submitButton = button as HTMLElement
+        console.log(`✅ 找到提交按钮: ${selector}`)
+        break
+      }
+    }
+    if (submitButton) break
+  }
+  
+  if (submitButton) {
+    console.log('🎯 点击提交按钮...')
+    
+    // 先触发表单验证
+    const form = submitButton.closest('form')
+    if (form) {
+      console.log('📝 触发表单验证...')
+      const submitEvent = new Event('submit', { bubbles: true, cancelable: true })
+      form.dispatchEvent(submitEvent)
+    }
+    
+    // 点击提交按钮
+    submitButton.click()
+    console.log('✅ 提交按钮已点击')
+    showNotification('表单已提交', 'success')
+  } else {
+    console.log('❌ 未找到提交按钮')
+    showNotification('未找到提交按钮', 'warning')
+  }
+}
+
+// Step5 处理图片上传
+function handleStep5ImageUpload(
+  file: File, 
+  previewImg: HTMLImageElement, 
+  imagePreview: Element | null, 
+  base64Display: Element | null, 
+  base64Text: HTMLTextAreaElement
+) {
+  console.log('📸 Step5开始处理图片上传:', file.name)
+  
+  if (!file.type.startsWith('image/')) {
+    showNotification('请选择图片文件', 'error')
+    return
+  }
+  
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    const base64 = e.target?.result as string
+    console.log('✅ Step5图片Base64转换完成')
+    
+    // 显示预览
+    if (previewImg) {
+      previewImg.src = base64
+    }
+    if (imagePreview) {
+      imagePreview.style.display = 'block'
+    }
+    
+    // 显示Base64编码
+    if (base64Text) {
+      base64Text.value = base64
+    }
+    if (base64Display) {
+      base64Display.style.display = 'block'
+    }
+    
+    showNotification('Step5图片上传成功', 'success')
+    console.log('🎉 Step5图片处理完成')
+  }
+  
+  reader.onerror = () => {
+    console.error('❌ Step5图片读取失败')
+    showNotification('图片读取失败', 'error')
+  }
+  
+  reader.readAsDataURL(file)
+}
+
+// Step5 移除图片
+function removeStep5Image(
+  fileInput: HTMLInputElement, 
+  imagePreview: Element | null, 
+  base64Display: Element | null, 
+  previewImg: HTMLImageElement, 
+  base64Text: HTMLTextAreaElement
+) {
+  console.log('🗑️ Step5移除图片')
+  
+  // 清空文件输入
+  if (fileInput) {
+    fileInput.value = ''
+  }
+  
+  // 隐藏预览
+  if (imagePreview) {
+    imagePreview.style.display = 'none'
+  }
+  if (previewImg) {
+    previewImg.src = ''
+  }
+  
+  // 隐藏Base64显示
+  if (base64Display) {
+    base64Display.style.display = 'none'
+  }
+  if (base64Text) {
+    base64Text.value = ''
+  }
+  
+  showNotification('Step5图片已移除', 'info')
+}
+
 // 分析所有标签
 function analyzeAllLabels() {
   console.log('🔍 开始分析页面上的所有label for属性...')
@@ -3586,23 +4256,41 @@ function init() {
            }
          }
          
-         // 检测Step4输入框变化
-         const step4InputInfo = detectStep4Inputs()
-         if (step4InputInfo.found) {
-           console.log('🔄 Step4输入框状态变化:', {
-             total: step4InputInfo.totalInputs,
-             empty: step4InputInfo.emptyInputs.length,
-             filled: step4InputInfo.filledInputs.length
-           })
-           
-           // 如果检测到未填写的输入框，显示通知
-           if (step4InputInfo.emptyInputs.length > 0) {
-             console.log('⚠️ 发现未填写的Step4输入框:', step4InputInfo.emptyInputs.map(input => ({
-               label: input.label || input.placeholder || '未命名输入框',
-               isRequired: input.isRequired
-             })))
-           }
-         }
+        // 检测Step4输入框变化
+        const step4InputInfo = detectStep4Inputs()
+        if (step4InputInfo.found) {
+          console.log('🔄 Step4输入框状态变化:', {
+            total: step4InputInfo.totalInputs,
+            empty: step4InputInfo.emptyInputs.length,
+            filled: step4InputInfo.filledInputs.length
+          })
+          
+          // 如果检测到未填写的输入框，显示通知
+          if (step4InputInfo.emptyInputs.length > 0) {
+            console.log('⚠️ 发现未填写的Step4输入框:', step4InputInfo.emptyInputs.map(input => ({
+              label: input.label || input.placeholder || '未命名输入框',
+              isRequired: input.isRequired
+            })))
+          }
+        }
+        
+        // 检测Step5输入框变化
+        const step5InputInfo = detectStep5Inputs()
+        if (step5InputInfo.found) {
+          console.log('🔄 Step5输入框状态变化:', {
+            total: step5InputInfo.totalInputs,
+            empty: step5InputInfo.emptyInputs.length,
+            filled: step5InputInfo.filledInputs.length
+          })
+          
+          // 如果检测到未填写的输入框，显示通知
+          if (step5InputInfo.emptyInputs.length > 0) {
+            console.log('⚠️ 发现未填写的Step5输入框:', step5InputInfo.emptyInputs.map(input => ({
+              label: input.label || input.placeholder || '未命名输入框',
+              isRequired: input.isRequired
+            })))
+          }
+        }
       }
     })
   })
