@@ -334,6 +334,91 @@ function debugElInputs() {
 // 将调试函数暴露到全局，方便在控制台调用
 ;(window as any).debugElInputs = debugElInputs
 
+// 检测页面上的step6回执页面
+function detectStep6Receipt() {
+  console.log('🔍 开始检测Step6回执页面...')
+  
+  const receiptInfo = {
+    found: false,
+    qrCode: '',
+    qrBase64: '',
+    idNumber: '',
+    name: '',
+    country: '',
+    city: '',
+    port: '',
+    arrivalDate: '',
+    fillDate: ''
+  }
+  
+  try {
+    // 通过URL检测回执页面
+    const currentUrl = window.location.href
+    console.log('🔍 当前URL:', currentUrl)
+    
+    if (currentUrl.includes('entry-registation-success')) {
+      console.log('✅ 通过URL检测到Step6回执页面')
+      receiptInfo.found = true
+      
+      // 提取二维码
+      const qrCodeImg = document.querySelector('.qr-code') as HTMLImageElement
+      if (qrCodeImg && qrCodeImg.src) {
+        receiptInfo.qrCode = qrCodeImg.src
+        receiptInfo.qrBase64 = qrCodeImg.src
+        console.log('✅ 找到二维码:', qrCodeImg.src.substring(0, 50) + '...')
+      }
+      
+      // 提取回执信息
+      const infoItems = document.querySelectorAll('.info-content ul li')
+      infoItems.forEach((item, index) => {
+        const spans = item.querySelectorAll('span')
+        const divs = item.querySelectorAll('div')
+        
+        if (spans.length > 0 && divs.length > 0) {
+          const label = spans[0].textContent?.trim() || ''
+          const value = divs[0].textContent?.trim() || ''
+          
+          console.log(`📋 回执信息 ${index + 1}: ${label} = ${value}`)
+          
+          switch (label) {
+            case '证件号码':
+              receiptInfo.idNumber = value
+              break
+            case '姓名':
+              receiptInfo.name = value
+              break
+            case '国家/地区':
+              receiptInfo.country = value
+              break
+            case '入境城市':
+              receiptInfo.city = value
+              break
+            case '入境口岸':
+              receiptInfo.port = value
+              break
+            case '入境日期':
+              receiptInfo.arrivalDate = value
+              break
+            case '填报日期':
+              receiptInfo.fillDate = value
+              break
+          }
+        }
+      })
+      
+      console.log('📋 Step6回执信息提取完成:', receiptInfo)
+    } else {
+      console.log('❌ URL不匹配，当前URL:', currentUrl)
+    }
+    
+    return receiptInfo
+    
+  } catch (error) {
+    console.error('❌ 检测Step6回执页面失败:', error)
+    return receiptInfo
+  }
+}
+
 // 检测页面上的step5特定输入框（idNumber, ywx, ywm, zwxm, csd, jwdhCode, email）
 function detectStep5Inputs() {
   console.log('🔍 开始检测页面上的step5特定输入框...')
@@ -1178,6 +1263,20 @@ function detectElSteps() {
   }
   
   try {
+    // 优先检测Step6回执页面
+    const step6ReceiptInfo = detectStep6Receipt()
+    if (step6ReceiptInfo.found) {
+      console.log('✅ 检测到Step6回执页面，跳过el-steps检测')
+      stepsInfo.found = true
+      stepsInfo.currentStep = 6
+      stepsInfo.currentStepTitle = '回执信息展示'
+      stepsInfo.isActive = true
+      stepsInfo.totalSteps = 6
+      stepsInfo.isFinished = true
+      console.log('📋 Step6回执页面检测结果:', stepsInfo)
+      return stepsInfo
+    }
+    
     // 查找el-steps组件
     const stepsContainer = document.querySelector('.el-steps')
     if (!stepsContainer) {
@@ -1703,12 +1802,81 @@ function createFloatingPanelContent(stepsInfo: any) {
                </div>
              </div>
            </div>
+         ` : stepsInfo.currentStep === 6 ? `
+           <div class="step6-section">
+             <div class="section-title">Step6: 回执信息展示</div>
+             <div class="receipt-section">
+               <div class="form-info">
+                 <div class="info-icon">📋</div>
+                 <div class="info-content">
+                   <div class="info-title">检测到回执页面</div>
+                   <div class="info-desc">已自动提取回执信息</div>
+                 </div>
+               </div>
+               
+               <div class="receipt-data" id="step6-receipt-data">
+                 <div class="qr-code-section">
+                   <div class="qr-title">二维码信息</div>
+                   <div id="step6-qr-preview" class="qr-preview">
+                     <img id="step6-qr-img" src="" alt="二维码" style="max-width: 150px; max-height: 150px; object-fit: contain;" />
+                   </div>
+                   <div id="step6-qr-base64" class="qr-base64" style="display: none;">
+                     <label>Base64编码:</label>
+                     <textarea id="step6-qr-text" readonly></textarea>
+                   </div>
+                 </div>
+                 
+                 <div class="receipt-info-section">
+                   <div class="info-title">回执信息</div>
+                   <div class="info-list" id="step6-info-list">
+                     <div class="info-item">
+                       <span class="info-label">证件号码:</span>
+                       <span class="info-value" id="step6-id-number">-</span>
+                     </div>
+                     <div class="info-item">
+                       <span class="info-label">姓名:</span>
+                       <span class="info-value" id="step6-name">-</span>
+                     </div>
+                     <div class="info-item">
+                       <span class="info-label">国家/地区:</span>
+                       <span class="info-value" id="step6-country">-</span>
+                     </div>
+                     <div class="info-item">
+                       <span class="info-label">入境城市:</span>
+                       <span class="info-value" id="step6-city">-</span>
+                     </div>
+                     <div class="info-item">
+                       <span class="info-label">入境口岸:</span>
+                       <span class="info-value" id="step6-port">-</span>
+                     </div>
+                     <div class="info-item">
+                       <span class="info-label">入境日期:</span>
+                       <span class="info-value" id="step6-arrival-date">-</span>
+                     </div>
+                     <div class="info-item">
+                       <span class="info-label">填报日期:</span>
+                       <span class="info-value" id="step6-fill-date">-</span>
+                     </div>
+                   </div>
+                 </div>
+               </div>
+               
+               <div class="action-buttons">
+                 <button id="extract-step6-btn" class="auto-fill-btn">
+                   重新提取数据
+                 </button>
+                 <button id="download-step6-btn" class="submit-btn">
+                   下载回执
+                 </button>
+               </div>
+             </div>
+           </div>
          ` : `
           <div class="step-info">
             <div class="info-icon">⚠️</div>
             <div class="info-content">
-              <div class="info-title">当前不在第1步、第2步、第3步、第4步或第5步</div>
-              <div class="info-desc">相关功能仅在第1步、第2步、第3步、第4步和第5步可用</div>
+              <div class="info-title">当前不在第1步、第2步、第3步、第4步、第5步或第6步</div>
+              <div class="info-desc">相关功能仅在第1步、第2步、第3步、第4步、第5步和第6步可用</div>
             </div>
           </div>
          `}
@@ -2483,6 +2651,22 @@ function addFloatingPanelEventListeners() {
         if (submitStep5Btn) {
           submitStep5Btn.addEventListener('click', () => {
             submitStep5Form()
+          })
+        }
+        
+        // Step6 重新提取数据按钮
+        const extractStep6Btn = floatingPanel.querySelector('#extract-step6-btn')
+        if (extractStep6Btn) {
+          extractStep6Btn.addEventListener('click', () => {
+            extractStep6Data()
+          })
+        }
+        
+        // Step6 下载回执按钮
+        const downloadStep6Btn = floatingPanel.querySelector('#download-step6-btn')
+        if (downloadStep6Btn) {
+          downloadStep6Btn.addEventListener('click', () => {
+            downloadStep6Receipt()
           })
         }
         
@@ -3609,6 +3793,204 @@ function removeStep5Image(
   showNotification('Step5图片已移除', 'info')
 }
 
+// Step6 提取回执数据
+function extractStep6Data() {
+  console.log('🚀 开始提取Step6回执数据...')
+  
+  const receiptInfo = detectStep6Receipt()
+  
+  if (receiptInfo.found) {
+    // 更新插件界面显示
+    updateStep6Display(receiptInfo)
+    showNotification('回执数据提取成功', 'success')
+    console.log('🎉 Step6回执数据提取完成')
+  } else {
+    showNotification('未检测到回执页面', 'warning')
+    console.log('❌ 未检测到回执页面')
+  }
+}
+
+// Step6 更新显示
+function updateStep6Display(receiptInfo: any) {
+  // 更新二维码
+  const qrImg = floatingPanel?.querySelector('#step6-qr-img') as HTMLImageElement
+  const qrText = floatingPanel?.querySelector('#step6-qr-text') as HTMLTextAreaElement
+  const qrBase64 = floatingPanel?.querySelector('#step6-qr-base64')
+  
+  if (qrImg && receiptInfo.qrCode) {
+    qrImg.src = receiptInfo.qrCode
+  }
+  
+  if (qrText && receiptInfo.qrBase64) {
+    qrText.value = receiptInfo.qrBase64
+  }
+  
+  if (qrBase64 && receiptInfo.qrBase64) {
+    qrBase64.style.display = 'block'
+  }
+  
+  // 更新回执信息
+  const updateInfo = (id: string, value: string) => {
+    const element = floatingPanel?.querySelector(`#${id}`) as HTMLElement
+    if (element) {
+      element.textContent = value || '-'
+    }
+  }
+  
+  updateInfo('step6-id-number', receiptInfo.idNumber)
+  updateInfo('step6-name', receiptInfo.name)
+  updateInfo('step6-country', receiptInfo.country)
+  updateInfo('step6-city', receiptInfo.city)
+  updateInfo('step6-port', receiptInfo.port)
+  updateInfo('step6-arrival-date', receiptInfo.arrivalDate)
+  updateInfo('step6-fill-date', receiptInfo.fillDate)
+}
+
+// Step6 下载回执
+function downloadStep6Receipt() {
+  console.log('🚀 开始下载Step6回执...')
+  
+  const receiptInfo = detectStep6Receipt()
+  
+  if (receiptInfo.found) {
+    // 创建回执HTML内容
+    const receiptHtml = `
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>外国人入境填报回执</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .receipt-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .sub-title {
+            font-size: 18px;
+            color: #666;
+        }
+        .qr-section {
+            text-align: center;
+            margin: 30px 0;
+        }
+        .qr-code {
+            max-width: 200px;
+            max-height: 200px;
+        }
+        .info-section {
+            margin-top: 30px;
+        }
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .info-label {
+            font-weight: bold;
+            color: #333;
+        }
+        .info-value {
+            color: #666;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #999;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt-container">
+        <div class="header">
+            <div class="title">国家移民管理局</div>
+            <div class="sub-title">外国人入境填报回执</div>
+        </div>
+        
+        <div class="qr-section">
+            <img src="${receiptInfo.qrCode}" alt="二维码" class="qr-code">
+        </div>
+        
+        <div class="info-section">
+            <div class="info-item">
+                <span class="info-label">证件号码:</span>
+                <span class="info-value">${receiptInfo.idNumber}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">姓名:</span>
+                <span class="info-value">${receiptInfo.name}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">国家/地区:</span>
+                <span class="info-value">${receiptInfo.country}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">入境城市:</span>
+                <span class="info-value">${receiptInfo.city}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">入境口岸:</span>
+                <span class="info-value">${receiptInfo.port}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">入境日期:</span>
+                <span class="info-value">${receiptInfo.arrivalDate}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">填报日期:</span>
+                <span class="info-value">${receiptInfo.fillDate}</span>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>此回执由Chrome插件自动生成</p>
+            <p>生成时间: ${new Date().toLocaleString()}</p>
+        </div>
+    </div>
+</body>
+</html>
+    `
+    
+    // 创建下载链接
+    const blob = new Blob([receiptHtml], { type: 'text/html' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `入境填报回执_${receiptInfo.idNumber}_${new Date().toISOString().split('T')[0]}.html`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    
+    showNotification('回执下载成功', 'success')
+    console.log('🎉 Step6回执下载完成')
+  } else {
+    showNotification('未检测到回执数据', 'warning')
+    console.log('❌ 未检测到回执数据')
+  }
+}
+
 // 分析所有标签
 function analyzeAllLabels() {
   console.log('🔍 开始分析页面上的所有label for属性...')
@@ -4290,6 +4672,19 @@ function init() {
               isRequired: input.isRequired
             })))
           }
+        }
+        
+        // 检测Step6回执页面
+        const step6ReceiptInfo = detectStep6Receipt()
+        if (step6ReceiptInfo.found) {
+          console.log('🔄 Step6回执页面检测到:', {
+            qrCode: step6ReceiptInfo.qrCode ? '已找到' : '未找到',
+            idNumber: step6ReceiptInfo.idNumber || '未找到',
+            name: step6ReceiptInfo.name || '未找到'
+          })
+          
+          // 自动更新显示
+          updateStep6Display(step6ReceiptInfo)
         }
       }
     })

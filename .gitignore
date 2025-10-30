@@ -11,3 +11,7 @@ dist
 chrome-extension.zip
 src/content/content.ts
 chrome-extension
+.idea/chrome-extension-upload.iml
+.idea/modules.xml
+.idea/vcs.xml
+.idea/workspace.xml
