@@ -4695,3 +4695,85 @@ function init() {
     subtree: true
   })
 }
+
+
+
+// ========== 竖屏检测和样式更改 =========== 
+function isPortrait() {
+  return window.innerHeight > window.innerWidth;
+}
+
+function injectPortraitStyle() {
+  if (document.getElementById('__portrait-mode-banner')) return;
+  const banner = document.createElement('div');
+  banner.id = '__portrait-mode-banner';
+  banner.textContent = '⚠️ 当前为竖屏模式，页面已自动调整';
+  banner.style.cssText = `
+    position: fixed;
+    top: 0; left: 0; width: 100vw; z-index: 99999;
+    background: #ff5555; color: white; font-size: 20px;
+    text-align: center; padding: 12px 0; 
+    box-shadow: 0 2px 8px #fff6;
+    font-family: inherit;
+  `;
+  document.body.appendChild(banner);
+  document.body.style.background = '#ffeaea';
+  document.documentElement.classList.add('portrait-mode-ext');
+  // 新增：注入影响.el-step.is-horizontal的样式
+  if (!document.getElementById('__portrait-mode-style')) {
+    const style = document.createElement('style');
+    style.id = '__portrait-mode-style';
+    style.innerHTML = `
+      .el-step.is-horizontal {
+        display: inline-block !important;
+        background: darkred !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+}
+
+if (isPortrait()) {
+  injectPortraitStyle();
+}
+
+window.addEventListener('resize', function () {
+  if (isPortrait()) {
+    injectPortraitStyle();
+  } else {
+    const banner = document.getElementById('__portrait-mode-banner');
+    if (banner) banner.remove();
+    document.body.style.background = '';
+    document.documentElement.classList.remove('portrait-mode-ext');
+    // 移除样式
+    const style = document.getElementById('__portrait-mode-style');
+    if (style) style.remove();
+  }
+});
+
+isPortrait();
+
+// ========== 独立样式注入：强制覆盖 .el-step.is-horizontal（与竖屏无关） ==========
+(function ensureElStepHorizontalStyleInjected() {
+  const STYLE_ID = '__force_el_step_horizontal_style';
+  function inject() {
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.innerHTML = `
+      .el-step.is-horizontal {
+        display: inline-block !important;
+        background: darkred !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', inject, { once: true });
+  } else {
+    inject();
+  }
+  // 防护：head 被替换时重新注入
+  const observer = new MutationObserver(() => inject());
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
